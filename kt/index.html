@@ -493,7 +493,8 @@
         for (var i = 0; i < DANH_SACH_CAU_HOI.length; i++) {
             var item = DANH_SACH_CAU_HOI[i];
             var sttCau = i + 1;
-            var qPoint = parseFloat(item.point) || 1.0;
+            var qPoint = (item.point !== "" && !isNaN(parseFloat(item.point))) ? parseFloat(item.point) : 1.0;
+
             maxTotalScore += qPoint;
 
             if (item.type === "TN") {
