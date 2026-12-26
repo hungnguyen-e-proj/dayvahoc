@@ -550,70 +550,95 @@
         reviewBox.innerHTML = html;
     }
 
+        var currentAudioPlayer = null;
+
     function docCauHoiTheoIndex(btn) {
-        if (!('speechSynthesis' in window)) {
-            alert("Trình duyệt của em không hỗ trợ đọc tự động.");
-            return;
-        }
         var idx = parseInt(btn.getAttribute("data-idx"), 10);
         var item = DANH_SACH_CAU_HOI[idx];
         if (!item) return;
 
-        window.speechSynthesis.cancel();
-
-        // Hàm làm sạch tuyệt đối: xóa sạch mọi thẻ HTML (<u>, <b>, <i>...) để không bị tách chữ đánh vần
-        var lamSachTuyetDoi = function(htmlStr) {
-            var noTags = String(htmlStr || "").replace(/<[^>]*>/g, "");
-            var div = document.createElement("div");
-            div.innerHTML = noTags;
-            return (div.textContent || div.innerText || "").replace(/\s+/g, " ").trim();
-        };
-
-        var audioTag = String(item.audio || "").trim().toUpperCase();
-        var qText = lamSachTuyetDoi(item.q);
-        var qNoNumber = qText.replace(/^\d+[\.\)]\s*/, "").trim();
-        var partText = lamSachTuyetDoi(item.part || "");
-
-        // Nhận diện câu phát âm / trọng âm
-        var isPhatAm = (audioTag === "PHATAM" || audioTag === "ABCD") ||
-                       (qNoNumber === "") ||
-                       /underlined|stress|pronunciation/i.test(qText + " " + partText);
-
-        var vanBanCanDoc = "";
-
-        if (isPhatAm && item.opts && item.opts.length > 0) {
-            var words = [];
-            for (var j = 0; j < item.opts.length; j++) {
-                var optClean = lamSachTuyetDoi(item.opts[j]);
-                // Bỏ ký hiệu "A. ", "B. " ở đầu và chuyển về chữ thường (tránh viết IN HOA làm máy đánh vần từng chữ)
-                optClean = optClean.replace(/^[A-D][\.\)]\s*/i, "").trim().toLowerCase();
-                if (optClean) {
-                    words.push(optClean);
-                }
-            }
-            // Ngăn cách bằng dấu chấm + xuống dòng để máy tự ngắt nghỉ nhịp nhàng giữa A, B, C, D
-            vanBanCanDoc = words.join(". \n ");
-        } else {
-            var cleanText = qNoNumber.replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ");
-            cleanText = cleanText.replace(/[_…]+/g, ", ");
-            vanBanCanDoc = cleanText;
+        // Dừng âm thanh đang phát dở (nếu có)
+        if (currentAudioPlayer) {
+            currentAudioPlayer.pause();
+            currentAudioPlayer = null;
         }
 
-        if (!vanBanCanDoc) return;
+        var allBtns = document.querySelectorAll(".btn-loa");
+        for (var b = 0; b < allBtns.length; b++) {
+            allBtns[b].style.opacity = "0.35";
+        }
 
-        var msg = new SpeechSynthesisUtterance(vanBanCanDoc);
-        msg.lang = "en-US";
-        msg.rate = isPhatAm ? 0.72 : 0.85; // Đọc chậm rãi, rõ ràng
+        // Làm sạch thẻ HTML và ký tự &nbsp (kể cả thiếu dấu ;)
+        var lamSach = function(str) {
+            var s = String(str || "")
+                .replace(/<[^>]*>/g, "")
+                .replace(/&nbsp;?/gi, " ")
+                .replace(/[\u00A0\u200B-\u200D\uFEFF\u00AD]/g, " ");
+            var d = document.createElement("div");
+            d.innerHTML = s;
+            return (d.textContent || d.innerText || "").replace(/\s+/g, " ").trim();
+        };
 
+        var qText = lamSach(item.q).replace(/^\d+[\.\)]\s*/, "").trim();
+        var noiDungDoc = "";
+
+        // Trường hợp 1: Cả A, B, C, D nằm chung trong cột CauHoi (VD: "A. figure B. danger C. engine D. change")
+        if (/\bA\s*[\.\)]\s*.+\bB\s*[\.\)]\s*.+\bC\s*[\.\)]\s*.+\bD\s*[\.\)]/i.test(qText)) {
+            var parts = qText.split(/\s+(?=[B-D]\s*[\.\)])/i);
+            var listWords = [];
+            for (var p = 0; p < parts.length; p++) {
+                var w = parts[p].replace(/^[A-D]\s*[\.\)]\s*/i, "").trim().toLowerCase();
+                if (w) listWords.push(w);
+            }
+            noiDungDoc = listWords.join(". ... ");
+        }
+        // Trường hợp 2: 4 phương án nằm ở 4 cột DapAnA, B, C, D
+        else if (qText === "" && item.opts && item.opts.length > 0) {
+            var listOpts = [];
+            for (var j = 0; j < item.opts.length; j++) {
+                var optW = lamSach(item.opts[j]).replace(/^[A-D]\s*[\.\)]\s*/i, "").trim().toLowerCase();
+                if (optW) listOpts.push(optW);
+            }
+            noiDungDoc = listOpts.join(". ... ");
+        }
+        // Trường hợp 3: Câu hỏi ngữ pháp / hội thoại bình thường
+        else {
+            noiDungDoc = qText
+                .replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ")
+                .replace(/[_…]+/g, ", ");
+        }
+
+        if (!noiDungDoc) return;
+
+        // Tạo sẵn đối tượng Audio ngay tại thời điểm click chuột để Chrome KHÔNG BAO GIỜ chặn Autoplay
+        var audio = new Audio();
+        audio.playbackRate = 0.85; // Tốc độ chậm vừa phải cho học sinh nghe rõ
+        currentAudioPlayer = audio;
         btn.style.opacity = "1";
-        msg.onend = function() {
+
+        audio.onended = function() {
             btn.style.opacity = "0.35";
+            currentAudioPlayer = null;
         };
-        msg.onerror = function() {
+        audio.onerror = function() {
             btn.style.opacity = "0.35";
+            alert("Không tải được âm thanh từ Google Apps Script. Hãy kiểm tra lại xem đã Triển khai bản mới (New version) chưa!");
         };
 
-        window.speechSynthesis.speak(msg);
+        // Gọi Apps Script lấy dữ liệu MP3 chuẩn bản xứ và gán vào đối tượng Audio đã mở khóa sẵn
+        var fetchTts = GOOGLE_SCRIPT_URL + "?action=tts&text=" + encodeURIComponent(noiDungDoc);
+        fetch(fetchTts)
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (!data.audioBase64 || data.audioBase64.length < 300) {
+                    throw new Error("Dữ liệu MP3 trống");
+                }
+                audio.src = data.audioBase64;
+                audio.play();
+            })
+            .catch(function() {
+                btn.style.opacity = "0.35";
+            });
     }
 
     function chuyenLinkAudio(url) {
