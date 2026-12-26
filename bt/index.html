@@ -565,12 +565,15 @@
     tempDiv.innerHTML = rawHtml;
     var cleanText = (tempDiv.textContent || tempDiv.innerText || "").trim();
 
-    // 1. Bỏ số thứ tự đầu câu (VD: "9. ")
+    // 1. Bỏ số thứ tự đầu câu (VD: "9. ", "10)")
     cleanText = cleanText.replace(/^\d+[\.\)]\s*/, "");
-    // 2. Xóa nhãn người nói "A:" và chuyển "- B:" thành dấu ngắt câu tự nhiên
-    cleanText = cleanText.replace(/^A\s*:\s*/i, "").replace(/\s*[-–—]\s*B\s*:\s*/gi, ". ");
-    // 3. Thay chỗ trống _______ bằng khoảng nghỉ nhẹ thay vì đọc chữ "blank"
-    cleanText = cleanText.replace(/_+/g, " ... ");
+
+    // 2. Xóa mọi nhãn phân vai "A:" hoặc "B:" ở bất kỳ đâu trong câu (kèm dấu gạch ngang trước đó nếu có)
+    cleanText = cleanText.replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ");
+
+    // 3. Thay mọi kiểu dấu gạch dưới (_) bằng dấu phẩy ngắt nhịp tự nhiên (không đọc chữ "blank")
+    cleanText = cleanText.replace(/[_…]+/g, ", ");
+
 
     var msg = new SpeechSynthesisUtterance(cleanText);
     msg.lang = "en-US";
