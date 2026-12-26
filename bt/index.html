@@ -49,7 +49,7 @@
         .sec-title { font-weight: 700; color: #115e59; background: #f8fafc; padding: 9px 12px; border-left: 4px solid #0f766e; border-radius: 4px; margin: 18px 0 12px; font-size: 15px; }
         .q-box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
         .q-text { font-weight: 600; font-size: 15px; margin-bottom: 6px; line-height: 1.4; }
-        .opt { padding: 5px 10px; border: 1.5px solid #e2e8f0; border-radius: 7px; margin-bottom: 4px; cursor: pointer; font-size: 14.5px; transition: 0.15s; user-select: none; }
+        .opt { padding: 5px 10px; border: 1.5px solid #e2e8f0; border-radius: 7px; margin-bottom: 4px; cursor: pointer; font-size: 14.5px; line-height: 1.3; transition: 0.15s; user-select: none; }
         .opt:hover { background: #f8fafc; border-color: #cbd5e1; }
         .opt.selected { background: #f0fdfa; border-color: #0f766e; color: #115e59; font-weight: 600; }
         .opt:last-child { margin-bottom: 0; }
@@ -148,11 +148,9 @@
     var URL_KHOI = urlParams.get("khoi") ? urlParams.get("khoi").trim() : "";
     var URL_LOP = urlParams.get("lop") ? urlParams.get("lop").trim() : "";
 
-    // Phân biệt ID file Google Sheets (dài > 25 ký tự) với tên sheet con (bt1, ontap_ta_ck1...)
     var URL_SHEET_ID = DANH_BA_GV[URL_GV_SHORT] || (RAW_SHEET.length > 25 ? RAW_SHEET : "");
     var TEN_SHEET_CON = (RAW_SHEET.length > 0 && RAW_SHEET.length <= 25) ? RAW_SHEET : "";
 
-    // Ưu tiên lấy mã đề/tên sheet từ ?de= hoặc ?sheet=
     if (URL_DE) {
         TEST_ID = URL_DE;
     } else if (TEN_SHEET_CON) {
@@ -250,7 +248,6 @@
             return;
         }
 
-        // Chỉ tự đoán DE6 / DE8 khi đường link KHÔNG truyền tên sheet hay mã đề
         if (!URL_DE && !TEN_SHEET_CON) {
             if (cls.indexOf("6") === 0) TEST_ID = "DE6";
             else if (cls.indexOf("8") === 0) TEST_ID = "DE8";
@@ -260,7 +257,6 @@
         startBtn.disabled = true;
         startBtn.innerText = "⏳ Đang tải bài luyện tập...";
 
-        // Đặt lại trạng thái bài làm
         userChoices = {};
         clearInterval(timerId);
 
@@ -319,21 +315,19 @@
                     if (item.part) {
                         html += '<div class="sec-title">' + item.part + '</div>';
                     }
-                // 1. Nếu câu hỏi có link file MP3 từ cột Audio trên Google Sheets thì hiện khung nghe nhạc
-                if (item.audio) {
-                var audioUrl = chuyenLinkAudio(item.audio);
-                       html += '<div style="background:#f0fdfa; border:1px solid #99f6e4; padding:8px 12px; border-radius:8px; margin-bottom:10px;">' +
-                  '<div style="font-size:13px; font-weight:600; color:#0f766e; margin-bottom:4px;">🎧 Bấm nút Play để nghe bài:</div>' +
-                  '<audio controls preload="none" style="width:100%; height:36px;"><source src="' + audioUrl + '" type="audio/mpeg">Trình duyệt không hỗ trợ phát âm thanh.</audio>' +
-                '</div>';
-}
 
-                // 2. Nút loa đọc tự động câu hỏi tiếng Anh bằng giọng AI
-                var btnLoa = '<button type="button" onclick="docCauHoi(this, \'' + encodeURIComponent(item.q) + '\')" style="border:1px solid #cbd5e1; background:#f0fdfa; color:#0f766e; border-radius:6px; padding:1px 7px; margin-left:8px; cursor:pointer; font-size:14px; vertical-align:middle;" title="Nghe đọc câu hỏi">🔊</button>';
-                        html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
+                    // 1. Khung phát file Audio MP3 từ Google Sheets (nếu có)
+                    if (item.audio) {
+                        var audioUrl = chuyenLinkAudio(item.audio);
+                        html += '<div style="background:#f0fdfa; border:1px solid #99f6e4; padding:8px 12px; border-radius:8px; margin-bottom:10px;">' +
+                                  '<div style="font-size:13px; font-weight:600; color:#0f766e; margin-bottom:4px;">🎧 Bấm nút Play để nghe bài:</div>' +
+                                  '<audio controls preload="none" style="width:100%; height:36px;"><source src="' + audioUrl + '" type="audio/mpeg">Trình duyệt không hỗ trợ phát âm thanh.</audio>' +
+                                '</div>';
+                    }
 
-                    var btnLoa = '<button type="button" onclick="docCauHoi(this, \'' + encodeURIComponent(item.q) + '\')" style="border:1px solid #cbd5e1; background:#f0fdfa; color:#0f766e; border-radius:6px; padding:1px 7px; margin-left:8px; cursor:pointer; font-size:14px; vertical-align:middle;" title="Nghe đọc câu hỏi">🔊</button>';
-                        html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
+                    // 2. Nút loa đọc tự động câu hỏi tiếng Anh (ẩn nút đọc AI nếu câu đã có file MP3 riêng)
+                    var btnLoa = item.audio ? "" : '<button type="button" onclick="docCauHoi(this, \'' + encodeURIComponent(item.q) + '\')" style="border:1px solid #cbd5e1; background:#f0fdfa; color:#0f766e; border-radius:6px; padding:1px 7px; margin-left:8px; cursor:pointer; font-size:14px; vertical-align:middle;" title="Nghe đọc câu hỏi">🔊</button>';
+                    html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
 
                     if (item.type === "TN") {
                         for (var j = 0; j < item.opts.length; j++) {
@@ -549,47 +543,45 @@
         }
         reviewBox.innerHTML = html;
     }
+
     function docCauHoi(btn, encodedText) {
-    if (!('speechSynthesis' in window)) {
-        alert("Trình duyệt của em không hỗ trợ đọc tự động.");
-        return;
+        if (!('speechSynthesis' in window)) {
+            alert("Trình duyệt của em không hỗ trợ đọc tự động.");
+            return;
+        }
+        window.speechSynthesis.cancel();
+
+        var rawHtml = decodeURIComponent(encodedText);
+        rawHtml = rawHtml.replace(/<\/?u>/gi, "");
+
+        var tempDiv = document.createElement("div");
+        tempDiv.innerHTML = rawHtml;
+        var cleanText = (tempDiv.textContent || tempDiv.innerText || "").trim();
+        cleanText = cleanText.replace(/^\d+[\.\)]\s*/, "").replace(/_+/g, " blank ");
+
+        var msg = new SpeechSynthesisUtterance(cleanText);
+        msg.lang = "en-US";
+        msg.rate = 0.9;
+
+        btn.style.background = "#0f766e";
+        btn.style.color = "#fff";
+        msg.onend = function() {
+            btn.style.background = "#f0fdfa";
+            btn.style.color = "#0f766e";
+        };
+
+        window.speechSynthesis.speak(msg);
     }
-    window.speechSynthesis.cancel();
 
-    var rawHtml = decodeURIComponent(encodedText);
-    // Bỏ thẻ gạch chân <u> để đọc liền cả từ (rất quan trọng với câu hỏi phát âm)
-    rawHtml = rawHtml.replace(/<\/?u>/gi, "");
-
-    var tempDiv = document.createElement("div");
-    tempDiv.innerHTML = rawHtml;
-    var cleanText = (tempDiv.textContent || tempDiv.innerText || "").trim();
-
-    // Bỏ số thứ tự đầu câu (VD: "1. ", "23. ") và đổi dấu _____ thành "blank"
-    cleanText = cleanText.replace(/^\d+[\.\)]\s*/, "").replace(/_+/g, " blank ");
-
-    var msg = new SpeechSynthesisUtterance(cleanText);
-    msg.lang = "en-US"; // Đổi thành "en-GB" nếu muốn giọng Anh - Anh
-    msg.rate = 0.9;     // Tốc độ đọc hơi chậm vừa phải cho học sinh
-
-    btn.style.background = "#0f766e";
-    btn.style.color = "#fff";
-    msg.onend = function() {
-        btn.style.background = "#f0fdfa";
-        btn.style.color = "#0f766e";
-    };
-
-    window.speechSynthesis.speak(msg);
-}
     function chuyenLinkAudio(url) {
-    if (!url) return "";
-    // Tự động chuyển link chia sẻ Google Drive sang link phát trực tiếp
-    var match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
-    if (url.indexOf("https://google.com") !== -1 && match && match[1]) {
-        return "https://google.com" + match[1];
+        if (!url) return "";
+        var match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
+        if (url.indexOf("drive.google.com") !== -1 && match && match[1]) {
+            return "https://drive.google.com/uc?export=download&id=" + match[1];
+        }
+        return url;
     }
-    return url;
-}
+</script>
 
-        </script>
-    </body>
+</body>
 </html>
