@@ -551,16 +551,16 @@
     }
     var currentSpeechTimer = null;
 
+        var currentSpeechTimer = null;
+
     function docCauHoiTheoIndex(btn) {
         if (!('speechSynthesis' in window)) return;
         var idx = parseInt(btn.getAttribute("data-idx"), 10);
         var item = DANH_SACH_CAU_HOI[idx];
         if (!item) return;
 
-        // =========================================================
-        // CHỈNH ĐIỂM DỪNG GIỮA CÁC ĐÁP ÁN TẠI ĐÂY (700 = 0.7 giây):
-        var DIEM_DUNG_MS = 700; 
-        // =========================================================
+        var CHO_TRUOC_KHI_DOC = 500; // Im lặng 0.5 giây (500ms) trước khi đọc A
+        var DIEM_DUNG_MS      = 700; // Điểm dừng 0.7 giây (700ms) giữa A -> B -> C -> D
 
         window.speechSynthesis.cancel();
         if (currentSpeechTimer) {
@@ -594,31 +594,18 @@
         var nhan = new Array("A", "B", "C", "D");
 
         if (words.length > 0 && (qClean === "" || /\bA\s*[\.\)]/i.test(qClean))) {
-            // 1. Lấy câu đề mục hướng dẫn trên Google Sheets (nếu câu đó có kèm DeMuc)
-            if (item.part) {
-                var partLines = lamSach(item.part).split(/\n|<br>/i);
-                for (var k = partLines.length - 1; k >= 0; k--) {
-                    var line = partLines[k].replace(/^[IVX]+[\.\)]\s*/i, "").trim();
-                    if (line && line.length > 15) {
-                        danhSachDoc.push(line + ".");
-                        break;
-                    }
-                }
-            }
-            // 2. Đưa từng đáp án A, B, C, D vào danh sách đọc riêng lẻ (kèm nhãn A, B, C, D để chống đánh vần)
+            // Bỏ hoàn toàn đề mục trên Câu 1 lẫn Câu 2, vào thẳng A, B, C, D luôn
             for (var m = 0; m < words.length; m++) {
                 var prefix = nhan[m] ? (nhan[m] + ", ") : "";
                 danhSachDoc.push(prefix + words[m] + ".");
             }
         } else {
-            // Câu hỏi ngữ pháp / hội thoại bình thường
             var cauThuong = qClean.replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ").replace(/[_…]+/g, ", ");
             if (cauThuong) danhSachDoc.push(cauThuong);
         }
 
         if (danhSachDoc.length === 0) return;
 
-        // Chọn giọng nữ sáng tiếng
         var voices = window.speechSynthesis.getVoices();
         var enVoice = null;
         for (var v = 0; v < voices.length; v++) {
@@ -639,7 +626,7 @@
             }
             var msg = new SpeechSynthesisUtterance(danhSachDoc[step]);
             msg.lang = "en-US";
-            msg.rate = (step === 0 && danhSachDoc.length > 1 && item.part) ? 0.90 : 0.80; // Đọc đề mục nhanh vừa (0.90), đọc đáp án chậm rõ (0.80)
+            msg.rate = 0.82;
             msg.pitch = 1.1;
             if (enVoice) msg.voice = enVoice;
 
@@ -656,7 +643,7 @@
             window.speechSynthesis.speak(msg);
         }
 
-        setTimeout(docTiep, 50);
+        currentSpeechTimer = setTimeout(docTiep, CHO_TRUOC_KHI_DOC);
     }
 
     function chuyenLinkAudio(url) {
