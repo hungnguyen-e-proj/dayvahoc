@@ -47,11 +47,12 @@
         .student-badge { font-weight: 700; color: #0f766e; font-size: 14px; }
         .timer-badge { font-weight: 700; color: #b91c1c; font-size: 15px; background: #fff; padding: 4px 10px; border-radius: 6px; border: 1px solid #fecaca; }
         .sec-title { font-weight: 700; color: #115e59; background: #f8fafc; padding: 9px 12px; border-left: 4px solid #0f766e; border-radius: 4px; margin: 18px 0 12px; font-size: 15px; }
-        .q-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 14px; background: #fff; }
-        .q-text { font-weight: 600; font-size: 15px; margin-bottom: 10px; line-height: 1.45; }
-        .opt { padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; margin-bottom: 8px; cursor: pointer; font-size: 14.5px; transition: 0.15s; user-select: none; }
+        .q-box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
+        .q-text { font-weight: 600; font-size: 15px; margin-bottom: 6px; line-height: 1.4; }
+        .opt { padding: 5px 10px; border: 1.5px solid #e2e8f0; border-radius: 7px; margin-bottom: 4px; cursor: pointer; font-size: 14.5px; transition: 0.15s; user-select: none; }
         .opt:hover { background: #f8fafc; border-color: #cbd5e1; }
         .opt.selected { background: #f0fdfa; border-color: #0f766e; color: #115e59; font-weight: 600; }
+        .opt:last-child { margin-bottom: 0; }
         .score-card { text-align: center; background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
         .score-card h3 { margin: 0 0 6px; color: #15803d; font-size: 18px; }
         .score-big { font-size: 36px; font-weight: 800; color: #15803d; margin: 6px 0; }
@@ -318,7 +319,9 @@
                     if (item.part) {
                         html += '<div class="sec-title">' + item.part + '</div>';
                     }
-                    html += '<div class="q-box"><div class="q-text">' + item.q + '</div>';
+                 var btnLoa = '<button type="button" onclick="docCauHoi(this, \'' + encodeURIComponent(item.q) + '\')" style="border:1px solid #cbd5e1; background:#f0fdfa; color:#0f766e; border-radius:6px; padding:1px 7px; margin-left:8px; cursor:pointer; font-size:14px; vertical-align:middle;" title="Nghe đọc câu hỏi">🔊</button>';
+                    html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
+
 
                     if (item.type === "TN") {
                         for (var j = 0; j < item.opts.length; j++) {
@@ -534,6 +537,37 @@
         }
         reviewBox.innerHTML = html;
     }
-</script>
-</body>
+    function docCauHoi(btn, encodedText) {
+    if (!('speechSynthesis' in window)) {
+        alert("Trình duyệt của em không hỗ trợ đọc tự động.");
+        return;
+    }
+    window.speechSynthesis.cancel();
+
+    var rawHtml = decodeURIComponent(encodedText);
+    // Bỏ thẻ gạch chân <u> để đọc liền cả từ (rất quan trọng với câu hỏi phát âm)
+    rawHtml = rawHtml.replace(/<\/?u>/gi, "");
+
+    var tempDiv = document.createElement("div");
+    tempDiv.innerHTML = rawHtml;
+    var cleanText = (tempDiv.textContent || tempDiv.innerText || "").trim();
+
+    // Bỏ số thứ tự đầu câu (VD: "1. ", "23. ") và đổi dấu _____ thành "blank"
+    cleanText = cleanText.replace(/^\d+[\.\)]\s*/, "").replace(/_+/g, " blank ");
+
+    var msg = new SpeechSynthesisUtterance(cleanText);
+    msg.lang = "en-US"; // Đổi thành "en-GB" nếu muốn giọng Anh - Anh
+    msg.rate = 0.9;     // Tốc độ đọc hơi chậm vừa phải cho học sinh
+
+    btn.style.background = "#0f766e";
+    btn.style.color = "#fff";
+    msg.onend = function() {
+        btn.style.background = "#f0fdfa";
+        btn.style.color = "#0f766e";
+    };
+
+    window.speechSynthesis.speak(msg);
+}
+        </script>
+    </body>
 </html>
