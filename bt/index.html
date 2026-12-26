@@ -550,68 +550,61 @@
         reviewBox.innerHTML = html;
     }
 
-    function docCauHoiTheoIndex(btn) {
-        if (!('speechSynthesis' in window)) {
-            alert("Trình duyệt của em không hỗ trợ đọc tự động.");
-            return;
-        }
+       function docCauHoiTheoIndex(btn) {
+        if (!('speechSynthesis' in window)) return;
         var idx = parseInt(btn.getAttribute("data-idx"), 10);
         var item = DANH_SACH_CAU_HOI[idx];
         if (!item) return;
 
         window.speechSynthesis.cancel();
 
-        // Hàm làm sạch tuyệt đối: xóa sạch mọi thẻ HTML (<u>, <b>, <i>...) để không bị tách chữ đánh vần
-        var lamSachTuyetDoi = function(htmlStr) {
-            var noTags = String(htmlStr || "").replace(/<[^>]*>/g, "");
-            var div = document.createElement("div");
-            div.innerHTML = noTags;
-            return (div.textContent || div.innerText || "").replace(/\s+/g, " ").trim();
+        var allBtns = document.querySelectorAll(".btn-loa");
+        for (var b = 0; b < allBtns.length; b++) allBtns[b].style.opacity = "0.35";
+
+        var lamSach = function(str) {
+            var s = String(str || "")
+                .replace(/<[^>]*>/g, "")
+                .replace(/&nbsp;?/gi, " ")
+                .replace(/[\u00A0\u200B-\u200D\uFEFF\u00AD]/g, " ");
+            var d = document.createElement("div");
+            d.innerHTML = s;
+            return (d.textContent || d.innerText || "").replace(/\s+/g, " ").trim();
         };
 
-        var audioTag = String(item.audio || "").trim().toUpperCase();
-        var qText = lamSachTuyetDoi(item.q);
-        var qNoNumber = qText.replace(/^\d+[\.\)]\s*/, "").trim();
-        var partText = lamSachTuyetDoi(item.part || "");
-
-        // Nhận diện câu phát âm / trọng âm
-        var isPhatAm = (audioTag === "PHATAM" || audioTag === "ABCD") ||
-                       (qNoNumber === "") ||
-                       /underlined|stress|pronunciation/i.test(qText + " " + partText);
-
-        var vanBanCanDoc = "";
-
-        if (isPhatAm && item.opts && item.opts.length > 0) {
-            var words = [];
+        var words = new Array();
+        if (item.opts && item.opts.length > 0) {
             for (var j = 0; j < item.opts.length; j++) {
-                var optClean = lamSachTuyetDoi(item.opts[j]);
-                // Bỏ ký hiệu "A. ", "B. " ở đầu và chuyển về chữ thường (tránh viết IN HOA làm máy đánh vần từng chữ)
-                optClean = optClean.replace(/^[A-D][\.\)]\s*/i, "").trim().toLowerCase();
-                if (optClean) {
-                    words.push(optClean);
-                }
+                var w = lamSach(item.opts[j]).replace(/^[A-D]\s*[\.\)]\s*/i, "").trim().toLowerCase();
+                if (w) words.push(w);
             }
-            // Ngăn cách bằng dấu chấm + xuống dòng để máy tự ngắt nghỉ nhịp nhàng giữa A, B, C, D
-            vanBanCanDoc = words.join(". \n ");
-        } else {
-            var cleanText = qNoNumber.replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ");
-            cleanText = cleanText.replace(/[_…]+/g, ", ");
-            vanBanCanDoc = cleanText;
         }
 
-        if (!vanBanCanDoc) return;
+        var noiDungDoc = "";
+        if (words.length > 0) {
+            noiDungDoc = "Choose the best word: " + words.join(", ... ") + ".";
+        } else {
+            noiDungDoc = lamSach(item.q).replace(/^\d+[\.\)]\s*/, "").replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ").replace(/[_…]+/g, ", ");
+        }
 
-        var msg = new SpeechSynthesisUtterance(vanBanCanDoc);
+        if (!noiDungDoc) return;
+
+        var msg = new SpeechSynthesisUtterance(noiDungDoc);
         msg.lang = "en-US";
-        msg.rate = isPhatAm ? 0.72 : 0.85; // Đọc chậm rãi, rõ ràng
+        msg.rate = 0.82;
+        msg.pitch = 1.1;
+
+        var voices = window.speechSynthesis.getVoices();
+        for (var v = 0; v < voices.length; v++) {
+            var vName = voices[v].name || "";
+            if (vName.indexOf("Aria") !== -1 || vName.indexOf("Jenny") !== -1 || vName.indexOf("Google US English") !== -1 || vName.indexOf("Zira") !== -1) {
+                msg.voice = voices[v];
+                break;
+            }
+        }
 
         btn.style.opacity = "1";
-        msg.onend = function() {
-            btn.style.opacity = "0.35";
-        };
-        msg.onerror = function() {
-            btn.style.opacity = "0.35";
-        };
+        msg.onend = function() { btn.style.opacity = "0.35"; };
+        msg.onerror = function() { btn.style.opacity = "0.35"; };
 
         window.speechSynthesis.speak(msg);
     }
