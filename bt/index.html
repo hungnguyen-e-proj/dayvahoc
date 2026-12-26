@@ -549,7 +549,7 @@
         reviewBox.innerHTML = html;
     }
 
-     function docCauHoiTheoIndex(btn) {
+   function docCauHoiTheoIndex(btn) {
     if (!('speechSynthesis' in window)) {
         alert("Trình duyệt của em không hỗ trợ đọc tự động.");
         return;
@@ -558,13 +558,14 @@
     var item = DANH_SACH_CAU_HOI[idx];
     if (!item) return;
 
+    // 1. Dừng hẳn câu trước và mở khóa hàng đợi (tránh kẹt ở câu 2)
     window.speechSynthesis.cancel();
+    window.speechSynthesis.resume();
 
-    // Hàm làm sạch tuyệt đối: xóa sạch mọi thẻ HTML (<u>, <b>, <i>...) để không bị tách chữ đánh vần
     var lamSachTuyetDoi = function(htmlStr) {
-        var noTags = String(htmlStr || "").replace(/<[^>]*>/g, ""); // Xóa toàn bộ thẻ HTML ngay từ đầu
+        var noTags = String(htmlStr || "").replace(/<[^>]*>/g, "");
         var div = document.createElement("div");
-        div.innerHTML = noTags; // Giải mã các ký tự đặc biệt như &nbsp;
+        div.innerHTML = noTags;
         return (div.textContent || div.innerText || "").replace(/\s+/g, " ").trim();
     };
 
@@ -573,7 +574,6 @@
     var qNoNumber = qText.replace(/^\d+[\.\)]\s*/, "").trim();
     var partText = lamSachTuyetDoi(item.part || "");
 
-    // Nhận diện câu phát âm / trọng âm
     var isPhatAm = (audioTag === "PHATAM" || audioTag === "ABCD") ||
                    (qNoNumber === "") ||
                    /underlined|stress|pronunciation/i.test(qText + " " + partText);
@@ -584,14 +584,10 @@
         var words = [];
         for (var j = 0; j < item.opts.length; j++) {
             var optClean = lamSachTuyetDoi(item.opts[j]);
-            // Bỏ ký hiệu "A. ", "B. " ở đầu và chuyển về chữ thường (tránh viết IN HOA làm máy đánh vần từng chữ)
             optClean = optClean.replace(/^[A-D][\.\)]\s*/i, "").trim().toLowerCase();
-            if (optClean) {
-                words.push(optClean);
-            }
+            if (optClean) words.push(optClean);
         }
-        // Ngăn cách bằng dấu chấm + xuống dòng để máy tự ngắt nghỉ nhịp nhàng giữa A, B, C, D
-        vanBanCanDoc = words.join(". \n ");
+        vanBanCanDoc = words.join(". ");
     } else {
         var cleanText = qNoNumber.replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ");
         cleanText = cleanText.replace(/[_…]+/g, ", ");
@@ -602,7 +598,23 @@
 
     var msg = new SpeechSynthesisUtterance(vanBanCanDoc);
     msg.lang = "en-US";
-    msg.rate = isPhatAm ? 0.72 : 0.85; // Đọc chậm rãi, rõ ràng
+    msg.rate = isPhatAm ? 0.72 : 0.85;
+
+    // 2. Ép cứng chọn đúng gói giọng tiếng Anh (tránh rơi về giọng tiếng Việt gây đánh vần)
+    var voices = window.speechSynthesis.getVoices();
+    var enVoice = null;
+    for (var v = 0; v < voices.length; v++) {
+        var vLang = (voices[v].lang || "").toLowerCase();
+        if (vLang === "en-us" || vLang === "en_us" || vLang === "en-gb" || vLang === "en_gb") {
+            enVoice = voices[v];
+            if (voices[v].name.indexOf("Google") !== -1 || voices[v].name.indexOf("Natural") !== -1 || voices[v].name.indexOf("Zira") !== -1 || voices[v].name.indexOf("David") !== -1) {
+                break; // Ưu tiên giọng chuẩn tự nhiên của Google/Microsoft
+            }
+        }
+    }
+    if (enVoice) {
+        msg.voice = enVoice;
+    }
 
     btn.style.opacity = "1";
     msg.onend = function() {
@@ -612,9 +624,20 @@
         btn.style.opacity = "0.35";
     };
 
-    window.speechSynthesis.speak(msg);
+    // 3. Trì hoãn nhẹ 60ms sau lệnh cancel() để Chrome kịp xóa bộ nhớ đệm câu 1
+    setTimeout(function() {
+        window.speechSynthesis.speak(msg);
+    }, 60);
 }
-    
+
+// Tải trước danh sách giọng nói ngay khi mở trang web
+if ('speechSynthesis' in window) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = function() {
+        window.speechSynthesis.getVoices();
+    };
+}
+
     function chuyenLinkAudio(url) {
         if (!url) return "";
         var match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
