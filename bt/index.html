@@ -319,9 +319,21 @@
                     if (item.part) {
                         html += '<div class="sec-title">' + item.part + '</div>';
                     }
-                 var btnLoa = '<button type="button" onclick="docCauHoi(this, \'' + encodeURIComponent(item.q) + '\')" style="border:1px solid #cbd5e1; background:#f0fdfa; color:#0f766e; border-radius:6px; padding:1px 7px; margin-left:8px; cursor:pointer; font-size:14px; vertical-align:middle;" title="Nghe đọc câu hỏi">🔊</button>';
-                    html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
+                // 1. Nếu câu hỏi có link file MP3 từ cột Audio trên Google Sheets thì hiện khung nghe nhạc
+                if (item.audio) {
+                var audioUrl = chuyenLinkAudio(item.audio);
+                       html += '<div style="background:#f0fdfa; border:1px solid #99f6e4; padding:8px 12px; border-radius:8px; margin-bottom:10px;">' +
+                  '<div style="font-size:13px; font-weight:600; color:#0f766e; margin-bottom:4px;">🎧 Bấm nút Play để nghe bài:</div>' +
+                  '<audio controls preload="none" style="width:100%; height:36px;"><source src="' + audioUrl + '" type="audio/mpeg">Trình duyệt không hỗ trợ phát âm thanh.</audio>' +
+                '</div>';
+}
 
+                // 2. Nút loa đọc tự động câu hỏi tiếng Anh bằng giọng AI
+                var btnLoa = '<button type="button" onclick="docCauHoi(this, \'' + encodeURIComponent(item.q) + '\')" style="border:1px solid #cbd5e1; background:#f0fdfa; color:#0f766e; border-radius:6px; padding:1px 7px; margin-left:8px; cursor:pointer; font-size:14px; vertical-align:middle;" title="Nghe đọc câu hỏi">🔊</button>';
+                        html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
+
+                    var btnLoa = '<button type="button" onclick="docCauHoi(this, \'' + encodeURIComponent(item.q) + '\')" style="border:1px solid #cbd5e1; background:#f0fdfa; color:#0f766e; border-radius:6px; padding:1px 7px; margin-left:8px; cursor:pointer; font-size:14px; vertical-align:middle;" title="Nghe đọc câu hỏi">🔊</button>';
+                        html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
 
                     if (item.type === "TN") {
                         for (var j = 0; j < item.opts.length; j++) {
