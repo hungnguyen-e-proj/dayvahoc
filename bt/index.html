@@ -548,120 +548,150 @@
         }
         reviewBox.innerHTML = html;
     }
+    var currentAudioPlayer = null;
+    var currentAudioTimer = null;
 
-   var currentAudioPlayer = null;
-var currentAudioTimer = null;
+    function docCauHoiTheoIndex(btn) {
+        var idx = parseInt(btn.getAttribute("data-idx"), 10);
+        var item = DANH_SACH_CAU_HOI[idx];
+        if (!item) return;
 
-function docCauHoiTheoIndex(btn) {
-    var idx = parseInt(btn.getAttribute("data-idx"), 10);
-    var item = DANH_SACH_CAU_HOI[idx];
-    if (!item) return;
+        // =====================================================================
+        // TÙY CHỈNH KHOẢNG NGHỈ & TỐC ĐỘ ĐỌC TẠI ĐÂY:
+        var NGHI_GIUA_CAC_TU = 900;  // Khoảng nghỉ giữa A -> B -> C -> D (900 = 0.9 giây)
+        var TOC_DO_DOC       = 0.90; // Tốc độ phát âm (0.90 là chậm rõ; 1.0 là bình thường)
+        // =====================================================================
 
-    // =====================================================================
-    // TÙY CHỈNH KHOẢNG NGHỈ & TỐC ĐỘ ĐỌC TẠI ĐÂY:
-    var NGHI_GIUA_CAC_TU = 900;  // Khoảng nghỉ giữa A -> B -> C -> D (900 = 0.9 giây; 1200 = 1.2 giây)
-    var TOC_DO_DOC       = 0.85; // Tốc độ phát âm (0.85 là chậm rõ; 1.0 là tốc độ bình thường)
-    // =====================================================================
-
-    // Dừng âm thanh đang phát dở (nếu học sinh bấm sang câu khác)
-    if (currentAudioPlayer) {
-        currentAudioPlayer.pause();
-        currentAudioPlayer = null;
-    }
-    if (currentAudioTimer) {
-        clearTimeout(currentAudioTimer);
-        currentAudioTimer = null;
-    }
-    // Trả lại độ mờ cho tất cả nút loa khác
-    var allBtns = document.querySelectorAll(".btn-loa");
-    for (var b = 0; b < allBtns.length; b++) {
-        allBtns[b].style.opacity = "0.35";
-    }
-
-    var lamSachTuyetDoi = function(htmlStr) {
-        var noTags = String(htmlStr || "").replace(/<[^>]*>/g, "");
-        var div = document.createElement("div");
-        div.innerHTML = noTags;
-        return (div.textContent || div.innerText || "").replace(/\s+/g, " ").trim();
-    };
-
-    var audioTag = String(item.audio || "").trim().toUpperCase();
-    var qText = lamSachTuyetDoi(item.q);
-    var qNoNumber = qText.replace(/^\d+[\.\)]\s*/, "").trim();
-    var partText = lamSachTuyetDoi(item.part || "");
-
-    var isPhatAm = (audioTag === "PHATAM" || audioTag === "ABCD") ||
-                   (qNoNumber === "") ||
-                   /underlined|stress|pronunciation/i.test(qText + " " + partText);
-
-    var danhSachDoanDoc = [];
-
-    if (isPhatAm && item.opts && item.opts.length > 0) {
-        for (var j = 0; j < item.opts.length; j++) {
-            var optClean = lamSachTuyetDoi(item.opts[j]);
-            optClean = optClean.replace(/^[A-D][\.\)]\s*/i, "").trim().toLowerCase();
-            if (optClean) danhSachDoanDoc.push(optClean);
+        if (currentAudioPlayer) {
+            currentAudioPlayer.pause();
+            currentAudioPlayer = null;
         }
-    } else {
-        var cleanText = qNoNumber.replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ");
-        cleanText = cleanText.replace(/[_…]+/g, ", ");
-        if (cleanText) danhSachDoanDoc.push(cleanText);
-    }
-
-    if (danhSachDoanDoc.length === 0) return;
-
-    btn.style.opacity = "1";
-    var step = 0;
-
-    function phatDoanTiepTheo() {
-        if (step >= danhSachDoanDoc.length) {
-            btn.style.opacity = "0.35";
-            return;
+        if (currentAudioTimer) {
+            clearTimeout(currentAudioTimer);
+            currentAudioTimer = null;
+        }
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
         }
 
-        var textToSpeak = danhSachDoanDoc[step];
-        // Sử dụng luồng âm thanh chuẩn giọng nữ Google TTS (không bao giờ đánh vần)
-        var ttsUrl = "https://google.com" + encodeURIComponent(textToSpeak);
+        var allBtns = document.querySelectorAll(".btn-loa");
+        for (var b = 0; b < allBtns.length; b++) {
+            allBtns[b].style.opacity = "0.35";
+        }
 
-        var audio = new Audio(ttsUrl);
-        audio.playbackRate = TOC_DO_DOC;
-        currentAudioPlayer = audio;
+        var lamSachTuyetDoi = function(htmlStr) {
+            var noTags = String(htmlStr || "").replace(/<[^>]*>/g, "");
+            var div = document.createElement("div");
+            div.innerHTML = noTags;
+            return (div.textContent || div.innerText || "").replace(/\s+/g, " ").trim();
+        };
 
-        audio.onended = function() {
-            step++;
-            if (step < danhSachDoanDoc.length) {
-                currentAudioTimer = setTimeout(phatDoanTiepTheo, NGHI_GIUA_CAC_TU);
-            } else {
+        var audioTag = String(item.audio || "").trim().toUpperCase();
+        var qText = lamSachTuyetDoi(item.q);
+        var qNoNumber = qText.replace(/^\d+[\.\)]\s*/, "").trim();
+        var partText = lamSachTuyetDoi(item.part || "");
+
+        var isPhatAm = (audioTag === "PHATAM" || audioTag === "ABCD") ||
+                       (qNoNumber === "") ||
+                       /underlined|stress|pronunciation/i.test(qText + " " + partText);
+
+        var danhSachDoanDoc = [];
+
+        if (isPhatAm && item.opts && item.opts.length > 0) {
+            for (var j = 0; j < item.opts.length; j++) {
+                var optClean = lamSachTuyetDoi(item.opts[j]);
+                optClean = optClean.replace(/^[A-D][\.\)]\s*/i, "").trim().toLowerCase();
+                if (optClean) danhSachDoanDoc.push(optClean);
+            }
+        } else {
+            var cleanText = qNoNumber.replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ");
+            cleanText = cleanText.replace(/[_…]+/g, ", ");
+            if (cleanText) danhSachDoanDoc.push(cleanText);
+        }
+
+        if (danhSachDoanDoc.length === 0) return;
+
+        btn.style.opacity = "1";
+        var step = 0;
+
+        // Hàm phát âm qua máy chủ TTS giọng nữ chuẩn (Joanna - US English)
+        function phatAudioTuServer(textStr, onDoneCallback) {
+            var url = "https://streamelements.com" + encodeURIComponent(textStr);
+            var audio = new Audio(url);
+            audio.playbackRate = TOC_DO_DOC;
+            currentAudioPlayer = audio;
+
+            audio.onended = function() {
+                onDoneCallback();
+            };
+
+            audio.onerror = function() {
+                // Nếu từ đơn lẻ bị lỗi mạng, thử lấy trực tiếp file MP3 từ từ điển Cambridge/DictionaryAPI
+                var tuDon = textStr.replace(/[^a-zA-Z\-]/g, "").toLowerCase();
+                if (tuDon && textStr.split(" ").length === 1) {
+                    fetch("https://dictionaryapi.dev" + tuDon)
+                        .then(function(r) { return r.json(); })
+                        .then(function(data) {
+                            var mp3 = "";
+                            if (data && data[0] && data[0].phonetics) {
+                                for (var p = 0; p < data[0].phonetics.length; p++) {
+                                    if (data[0].phonetics[p].audio) {
+                                        mp3 = data[0].phonetics[p].audio;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (mp3) {
+                                var dictAudio = new Audio(mp3);
+                                currentAudioPlayer = dictAudio;
+                                dictAudio.onended = onDoneCallback;
+                                dictAudio.onerror = onDoneCallback;
+                                dictAudio.play().catch(onDoneCallback);
+                            } else {
+                                onDoneCallback();
+                            }
+                        })
+                        .catch(onDoneCallback);
+                } else {
+                    onDoneCallback();
+                }
+            };
+
+            audio.play().catch(function() {
+                onDoneCallback();
+            });
+        }
+
+        function phatDoanTiepTheo() {
+            if (step >= danhSachDoanDoc.length) {
                 btn.style.opacity = "0.35";
                 currentAudioPlayer = null;
+                return;
             }
-        };
 
-        audio.onerror = function() {
-            // Dự phòng nếu mạng chặn Google TTS thì mới dùng tới bộ đọc của máy
-            btn.style.opacity = "0.35";
-            var fallback = new SpeechSynthesisUtterance(textToSpeak);
-            fallback.lang = "en-US";
-            window.speechSynthesis.speak(fallback);
-        };
+            phatAudioTuServer(danhSachDoanDoc[step], function() {
+                step++;
+                if (step < danhSachDoanDoc.length) {
+                    currentAudioTimer = setTimeout(phatDoanTiepTheo, NGHI_GIUA_CAC_TU);
+                } else {
+                    btn.style.opacity = "0.35";
+                    currentAudioPlayer = null;
+                }
+            });
+        }
 
-        audio.play().catch(function() {
-            btn.style.opacity = "0.35";
-        });
+        phatDoanTiepTheo();
     }
-
-    phatDoanTiepTheo();
-}
 
     function chuyenLinkAudio(url) {
         if (!url) return "";
         var match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
-        if (url.indexOf("drive.google.com") !== -1 && match && match[1]) {
-            return "https://drive.google.com/uc?export=download&id=" + match[1];
+        if (url.indexOf("https://google.com") !== -1 && match && match[1]) {
+            return "https://google.com" + match[1];
         }
         return url;
     }
 </script>
 
 </body>
-</html>
+</html>  
