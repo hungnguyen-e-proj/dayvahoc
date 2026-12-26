@@ -550,33 +550,39 @@
     }
 
     function docCauHoiTheoIndex(btn) {
-        if (!('speechSynthesis' in window)) {
-            alert("Trình duyệt của em không hỗ trợ đọc tự động.");
-            return;
-        }
-        var idx = parseInt(btn.getAttribute("data-idx"), 10);
-        var item = DANH_SACH_CAU_HOI[idx];
-        if (!item || !item.q) return;
-
-        window.speechSynthesis.cancel();
-
-        var rawHtml = String(item.q).replace(/<\/?u>/gi, "");
-        var tempDiv = document.createElement("div");
-        tempDiv.innerHTML = rawHtml;
-        var cleanText = (tempDiv.textContent || tempDiv.innerText || "").trim();
-        cleanText = cleanText.replace(/^\d+[\.\)]\s*/, "").replace(/_+/g, " blank ");
-
-        var msg = new SpeechSynthesisUtterance(cleanText);
-        msg.lang = "en-US";
-        msg.rate = 0.9;
-
-        btn.style.opacity = "1";
-        msg.onend = function() {
-            btn.style.opacity = "0.35";
-        };
-
-        window.speechSynthesis.speak(msg);
+    if (!('speechSynthesis' in window)) {
+        alert("Trình duyệt của em không hỗ trợ đọc tự động.");
+        return;
     }
+    var idx = parseInt(btn.getAttribute("data-idx"), 10);
+    var item = DANH_SACH_CAU_HOI[idx];
+    if (!item || !item.q) return;
+
+    window.speechSynthesis.cancel();
+
+    var rawHtml = String(item.q).replace(/<\/?u>/gi, "");
+    var tempDiv = document.createElement("div");
+    tempDiv.innerHTML = rawHtml;
+    var cleanText = (tempDiv.textContent || tempDiv.innerText || "").trim();
+
+    // 1. Bỏ số thứ tự đầu câu (VD: "9. ")
+    cleanText = cleanText.replace(/^\d+[\.\)]\s*/, "");
+    // 2. Xóa nhãn người nói "A:" và chuyển "- B:" thành dấu ngắt câu tự nhiên
+    cleanText = cleanText.replace(/^A\s*:\s*/i, "").replace(/\s*[-–—]\s*B\s*:\s*/gi, ". ");
+    // 3. Thay chỗ trống _______ bằng khoảng nghỉ nhẹ thay vì đọc chữ "blank"
+    cleanText = cleanText.replace(/_+/g, " ... ");
+
+    var msg = new SpeechSynthesisUtterance(cleanText);
+    msg.lang = "en-US";
+    msg.rate = 0.9;
+
+    btn.style.opacity = "1";
+    msg.onend = function() {
+        btn.style.opacity = "0.35";
+    };
+
+    window.speechSynthesis.speak(msg);
+}
 
     function chuyenLinkAudio(url) {
         if (!url) return "";
