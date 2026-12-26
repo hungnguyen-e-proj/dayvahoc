@@ -560,7 +560,6 @@
 
     window.speechSynthesis.cancel();
 
-    // Hàm phụ làm sạch thẻ HTML (bỏ <u>, <b> để đọc liền nguyên từ)
     var lamSachChu = function(htmlStr) {
         var raw = String(htmlStr || "").replace(/<\/?u>/gi, "");
         var div = document.createElement("div");
@@ -570,28 +569,27 @@
 
     var audioTag = String(item.audio || "").trim().toUpperCase();
     var qText = lamSachChu(item.q);
+    var qNoNumber = qText.replace(/^\d+[\.\)]\s*/, "").trim(); // Nội dung câu hỏi sau khi bỏ số "1.", "2."
+    var partText = lamSachChu(item.part || "");
 
-    // Tự nhận diện câu phát âm (khi gõ PHATAM/ABCD ở cột Audio, hoặc câu hỏi có chữ underlined/stress, hoặc câu hỏi trống chỉ có A,B,C,D)
+    // Tự nhận diện câu phát âm: gõ PHATAM/ABCD, hoặc câu hỏi chỉ có số thứ tự, hoặc đề mục có chữ Pronunciation/Stress/underlined
     var isPhatAm = (audioTag === "PHATAM" || audioTag === "ABCD") ||
-                   /underlined|stress|pronunciation/i.test(qText) ||
-                   (qText === "" && item.opts && item.opts.length > 0);
+                   (qNoNumber === "") ||
+                   /underlined|stress|pronunciation/i.test(qText + " " + partText);
 
     var danhSachDoanDoc = [];
 
     if (isPhatAm && item.opts && item.opts.length > 0) {
-        // Đưa từng phương án A, B, C, D vào danh sách đọc riêng lẻ để tạo khoảng nghỉ rõ ràng
         for (var j = 0; j < item.opts.length; j++) {
             var optClean = lamSachChu(item.opts[j]);
-            // Bỏ ký hiệu "A. ", "B. " ở đầu để máy đọc thẳng vào từ tiếng Anh (VD: "match", "watch")
+            // Bỏ "A. ", "B. " để đọc thẳng từ tiếng Anh
             optClean = optClean.replace(/^[A-D][\.\)]\s*/i, "").trim();
             if (optClean) {
                 danhSachDoanDoc.push(optClean);
             }
         }
     } else {
-        // Xử lý đọc câu hỏi / hội thoại bình thường
-        var cleanText = qText.replace(/^\d+[\.\)]\s*/, "");
-        cleanText = cleanText.replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ");
+        var cleanText = qNoNumber.replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ");
         cleanText = cleanText.replace(/[_…]+/g, ", ");
         if (cleanText) danhSachDoanDoc.push(cleanText);
     }
@@ -608,13 +606,13 @@
         }
         var msg = new SpeechSynthesisUtterance(danhSachDoanDoc[step]);
         msg.lang = "en-US";
-        msg.rate = isPhatAm ? 0.8 : 0.9; // Đọc từ phát âm chậm hơn (0.8) cho học sinh nghe rõ âm đuôi
+        msg.rate = isPhatAm ? 0.75 : 0.85; // Đọc chậm rãi (0.75 cho từ đơn, 0.85 cho câu)
 
         msg.onend = function() {
             step++;
             if (step < danhSachDoanDoc.length) {
-                // Nghỉ 800ms (0.8 giây) giữa các từ A -> B -> C -> D
-                setTimeout(docTiepTheo, 800);
+                // Ngắt nghỉ rõ ràng 1.2 giây (1200ms) giữa A -> B -> C -> D
+                setTimeout(docTiepTheo, 1200);
             } else {
                 btn.style.opacity = "0.35";
             }
