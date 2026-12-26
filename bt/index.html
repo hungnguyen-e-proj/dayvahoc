@@ -53,11 +53,12 @@
         .opt:hover { background: #f8fafc; border-color: #cbd5e1; }
         .opt.selected { background: #f0fdfa; border-color: #0f766e; color: #115e59; font-weight: 600; }
         .opt:last-child { margin-bottom: 0; }
+        .btn-loa { border: none; background: transparent; filter: grayscale(100%); opacity: 0.35; padding: 0 4px; margin-left: 4px; cursor: pointer; font-size: 13px; vertical-align: middle; transition: 0.2s; }
+        .btn-loa:hover { opacity: 0.9; }
         .score-card { text-align: center; background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
         .score-card h3 { margin: 0 0 6px; color: #15803d; font-size: 18px; }
         .score-big { font-size: 36px; font-weight: 800; color: #15803d; margin: 6px 0; }
         .note-box { background: #f0fdfa; border-left: 4px solid #0f766e; padding: 10px 12px; border-radius: 6px; font-size: 13.5px; color: #334155; margin-bottom: 16px; line-height: 1.45; }
-        .ans-correct-box { margin-top: 6px; padding: 6px 10px; background: #dcfce7; color: #166534; border-radius: 5px; font-size: 14px; }
         .footer-info { text-align: center; font-size: 12px; color: #64748b; padding: 12px 16px 18px; border-top: 1px solid #f1f5f9; }
     </style>
 </head>
@@ -316,29 +317,20 @@
                         html += '<div class="sec-title">' + item.part + '</div>';
                     }
 
-                    // 1. Khung phát file Audio MP3 từ Google Sheets (nếu có)
-                    // Kiểm tra cột Audio trên Google Sheets để hiển thị linh động:
-var btnLoa = "";
-if (item.audio) {
-    var audioVal = item.audio.trim();
-    if (audioVal.toUpperCase() === "AI" || audioVal.toUpperCase() === "DOC") {
-        // Trường hợp 1: Gõ chữ AI -> Chỉ hiện nút loa mờ đọc tự động cho đúng câu này
-        btnLoa = '<button type="button" onclick="docCauHoi(this, \'' + encodeURIComponent(item.q) + '\')" style="border:none; background:transparent; filter:grayscale(100%); opacity:0.35; padding:0 4px; margin-left:4px; cursor:pointer; font-size:13px; vertical-align:middle; transition:0.2s;" onmouseover="this.style.opacity=\'0.9\'" onmouseout="this.style.opacity=\'0.35\'" title="Nghe đọc câu hỏi">🔊</button>';
-    } else {
-        // Trường hợp 2: Dán link MP3 -> Hiện thanh phát file âm thanh Listening
-        var audioUrl = chuyenLinkAudio(audioVal);
-        html += '<div style="background:#f0fdfa; border:1px solid #99f6e4; padding:8px 12px; border-radius:8px; margin-bottom:10px;">' +
-                  '<div style="font-size:13px; font-weight:600; color:#0f766e; margin-bottom:4px;">🎧 Bấm nút Play để nghe bài:</div>' +
-                  '<audio controls preload="none" style="width:100%; height:36px;"><source src="' + audioUrl + '" type="audio/mpeg">Trình duyệt không hỗ trợ phát âm thanh.</audio>' +
-                '</div>';
-    }
-}
-html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
-
+                    // Kiểm tra cột Audio trên Google Sheets để hiển thị linh động
+                    var btnLoa = "";
+                    if (item.audio) {
+                        var audioVal = String(item.audio).trim();
+                        if (audioVal.toUpperCase() === "AI" || audioVal.toUpperCase() === "DOC") {
+                            btnLoa = '<button type="button" class="btn-loa" data-idx="' + i + '" onclick="docCauHoiTheoIndex(this)" title="Nghe đọc câu hỏi">🔊</button>';
+                        } else {
+                            var audioUrl = chuyenLinkAudio(audioVal);
+                            html += '<div style="background:#f0fdfa; border:1px solid #99f6e4; padding:8px 12px; border-radius:8px; margin-bottom:10px;">' +
+                                      '<div style="font-size:13px; font-weight:600; color:#0f766e; margin-bottom:4px;">🎧 Bấm nút Play để nghe bài:</div>' +
+                                      '<audio controls preload="none" style="width:100%; height:36px;"><source src="' + audioUrl + '" type="audio/mpeg">Trình duyệt không hỗ trợ phát âm thanh.</audio>' +
+                                    '</div>';
+                        }
                     }
-
-                    // 2. Nút loa đọc tự động câu hỏi tiếng Anh (ẩn nút đọc AI nếu câu đã có file MP3 riêng)
-                    var btnLoa = item.audio ? "" : '<button type="button" onclick="docCauHoi(this, \'' + encodeURIComponent(item.q) + '\')" style="border:none; background:transparent; filter:grayscale(100%); opacity:0.35; padding:0 4px; margin-left:4px; cursor:pointer; font-size:13px; vertical-align:middle; transition:0.2s;" onmouseover="this.style.opacity=\'0.9\'" onmouseout="this.style.opacity=\'0.35\'" title="Nghe đọc câu hỏi">🔊</button>';
 
                     html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
 
@@ -416,7 +408,7 @@ html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
         for (var i = 0; i < DANH_SACH_CAU_HOI.length; i++) {
             var item = DANH_SACH_CAU_HOI[i];
             var sttCau = i + 1;
-            var qPoint = (item.point !== "" && !isNaN(parseFloat(item.point))) ? parseFloat(item.point) : 1.0;
+            var qPoint = (item.point !== "" && item.point !== null && item.point !== undefined && !isNaN(parseFloat(item.point))) ? parseFloat(item.point) : 1.0;
             maxTotalScore += qPoint;
 
             if (item.type === "TN") {
@@ -557,16 +549,18 @@ html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
         reviewBox.innerHTML = html;
     }
 
-    function docCauHoi(btn, encodedText) {
+    function docCauHoiTheoIndex(btn) {
         if (!('speechSynthesis' in window)) {
             alert("Trình duyệt của em không hỗ trợ đọc tự động.");
             return;
         }
+        var idx = parseInt(btn.getAttribute("data-idx"), 10);
+        var item = DANH_SACH_CAU_HOI[idx];
+        if (!item || !item.q) return;
+
         window.speechSynthesis.cancel();
 
-        var rawHtml = decodeURIComponent(encodedText);
-        rawHtml = rawHtml.replace(/<\/?u>/gi, "");
-
+        var rawHtml = String(item.q).replace(/<\/?u>/gi, "");
         var tempDiv = document.createElement("div");
         tempDiv.innerHTML = rawHtml;
         var cleanText = (tempDiv.textContent || tempDiv.innerText || "").trim();
@@ -576,11 +570,9 @@ html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
         msg.lang = "en-US";
         msg.rate = 0.9;
 
-        btn.style.background = "#0f766e";
-        btn.style.color = "#fff";
+        btn.style.opacity = "1";
         msg.onend = function() {
-            btn.style.background = "#f0fdfa";
-            btn.style.color = "#0f766e";
+            btn.style.opacity = "0.35";
         };
 
         window.speechSynthesis.speak(msg);
