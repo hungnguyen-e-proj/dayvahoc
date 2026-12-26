@@ -562,27 +562,29 @@
 
         // =====================================================================
         // TÙY CHỈNH KHOẢNG NGHỈ & TỐC ĐỘ ĐỌC TẠI ĐÂY:
-        var NGHI_GIUA_CAC_TU = 900;  // Khoảng nghỉ giữa các từ A -> B -> C -> D (900 = 0.9 giây)
+        var NGHI_GIUA_CAC_TU = 900;  // Khoảng nghỉ giữa A -> B -> C -> D (900 = 0.9 giây)
         var TOC_DO_DOC       = 0.85; // Tốc độ đọc (0.85 là chậm rõ; 1.0 là bình thường)
         // =====================================================================
 
-        // Dừng đọc cũ và xóa bộ đếm nhịp
         window.speechSynthesis.cancel();
         if (currentSpeechTimer) {
             clearTimeout(currentSpeechTimer);
             currentSpeechTimer = null;
         }
 
-        // Đặt lại độ mờ cho tất cả nút loa
         var allBtns = document.querySelectorAll(".btn-loa");
         for (var b = 0; b < allBtns.length; b++) {
             allBtns[b].style.opacity = "0.35";
         }
 
+        // Bộ lọc cực mạnh: Xóa thẻ HTML, xóa &nbsp; và quét sạch mọi ký tự ẩn từ Word/PDF
         var lamSachTuyetDoi = function(htmlStr) {
-            var noTags = String(htmlStr || "").replace(/<[^>]*>/g, "");
+            var str = String(htmlStr || "")
+                .replace(/<[^>]*>/g, "")          // 1. Xóa sạch thẻ <u>, <b>, <i>...
+                .replace(/&nbsp;/gi, " ")         // 2. Đổi mã &nbsp; thành dấu cách thường
+                .replace(/[\u00A0\u200B-\u200D\uFEFF\u00AD]/g, " "); // 3. Xóa sạch ký tự ẩn của Word/Sheets
             var div = document.createElement("div");
-            div.innerHTML = noTags;
+            div.innerHTML = str;
             return (div.textContent || div.innerText || "").replace(/\s+/g, " ").trim();
         };
 
@@ -596,16 +598,14 @@
                        /underlined|stress|pronunciation/i.test(qText + " " + partText);
 
         var danhSachDoanDoc = [];
-        var nhanPhuongAn = ["Option A", "Option B", "Option C", "Option D"];
 
         if (isPhatAm && item.opts && item.opts.length > 0) {
             for (var j = 0; j < item.opts.length; j++) {
                 var optClean = lamSachTuyetDoi(item.opts[j]);
+                // Bỏ "A. ", "B. ", giữ lại đúng từ tiếng Anh sạch (không thêm chữ Option A nữa)
                 optClean = optClean.replace(/^[A-D][\.\)]\s*/i, "").trim().toLowerCase();
                 if (optClean) {
-                    // Ghép thêm cụm "Option A:" phía trước để ép trình duyệt luôn đọc giọng tiếng Anh nguyên từ, không bao giờ đánh vần
-                    var prefix = nhanPhuongAn[j] ? (nhanPhuongAn[j] + ": ") : "";
-                    danhSachDoanDoc.push(prefix + optClean + ".");
+                    danhSachDoanDoc.push(optClean);
                 }
             }
         } else {
