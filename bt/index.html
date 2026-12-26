@@ -53,8 +53,8 @@
         .opt:hover { background: #f8fafc; border-color: #cbd5e1; }
         .opt.selected { background: #f0fdfa; border-color: #0f766e; color: #115e59; font-weight: 600; }
         .opt:last-child { margin-bottom: 0; }
-        .btn-loa { border: none; background: transparent; filter: grayscale(100%); opacity: 0.35; padding: 0 4px; margin-left: 4px; cursor: pointer; font-size: 13px; vertical-align: middle; transition: 0.2s; }
-        .btn-loa:hover { opacity: 0.9; }
+        .btn-loa { border: none; background: transparent; filter: grayscale(100%); opacity: 0.2; padding: 0 4px; margin-left: 4px; cursor: pointer; font-size: 13px; vertical-align: middle; transition: 0.2s; }
+        .btn-loa:hover { opacity: 0.85; }
         .score-card { text-align: center; background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
         .score-card h3 { margin: 0 0 6px; color: #15803d; font-size: 18px; }
         .score-big { font-size: 36px; font-weight: 800; color: #15803d; margin: 6px 0; }
@@ -559,8 +559,8 @@
         var item = DANH_SACH_CAU_HOI[idx];
         if (!item) return;
 
-        var CHO_TRUOC_KHI_DOC = 300; // Im lặng 0.5 giây (500ms) trước khi đọc A
-        var DIEM_DUNG_MS      = 300; // Điểm dừng 0.7 giây (700ms) giữa A -> B -> C -> D
+        var CHO_TRUOC_KHI_DOC = 200; // Im lặng 0.2 giây (200ms) trước khi đọc A
+        var DIEM_DUNG_MS      = 250; // Điểm dừng 0.25 giây (250ms) giữa A -> B -> C -> D
 
         window.speechSynthesis.cancel();
         if (currentSpeechTimer) {
@@ -569,7 +569,7 @@
         }
 
         var allBtns = document.querySelectorAll(".btn-loa");
-        for (var b = 0; b < allBtns.length; b++) allBtns[b].style.opacity = "0.35";
+        for (var b = 0; b < allBtns.length; b++) allBtns[b].style.opacity = "0.2";
 
         var lamSach = function(str) {
             var s = String(str || "")
@@ -621,7 +621,7 @@
 
         function docTiep() {
             if (step >= danhSachDoc.length) {
-                btn.style.opacity = "0.35";
+                btn.style.opacity = "0.2";
                 return;
             }
             var msg = new SpeechSynthesisUtterance(danhSachDoc[step]);
@@ -635,10 +635,10 @@
                 if (step < danhSachDoc.length) {
                     currentSpeechTimer = setTimeout(docTiep, DIEM_DUNG_MS);
                 } else {
-                    btn.style.opacity = "0.35";
+                    btn.style.opacity = "0.2";
                 }
             };
-            msg.onerror = function() { btn.style.opacity = "0.35"; };
+            msg.onerror = function() { btn.style.opacity = "0.2"; };
 
             window.speechSynthesis.speak(msg);
         }
