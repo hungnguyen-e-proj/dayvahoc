@@ -548,28 +548,27 @@
         }
         reviewBox.innerHTML = html;
     }
-            var currentSpeechTimer = null;
+              var currentAudioPlayer = null;
+    var currentSpeechTimer = null;
 
     function docCauHoiTheoIndex(btn) {
-        if (!('speechSynthesis' in window)) {
-            alert("Trình duyệt của em không hỗ trợ đọc tự động.");
-            return;
-        }
-
         var idx = parseInt(btn.getAttribute("data-idx"), 10);
         var item = DANH_SACH_CAU_HOI[idx];
         if (!item) return;
 
-        // =====================================================================
-        // TÙY CHỈNH KHOẢNG NGHỈ & TỐC ĐỘ ĐỌC TẠI ĐÂY:
-        var NGHI_GIUA_CAC_TU = 700;  // Khoảng nghỉ giữa A -> B -> C -> D (900 = 0.9 giây)
-        var TOC_DO_DOC       = 0.85; // Tốc độ đọc (0.85 là chậm rõ; 1.0 là bình thường)
-        // =====================================================================
+        var NGHI_GIUA_CAC_TU = 900;  // Nghỉ 0.9 giây giữa A -> B -> C -> D
+        var TOC_DO_DOC       = 0.85; // Tốc độ phát âm (0.85 = chậm rõ)
 
-        window.speechSynthesis.cancel();
+        if (currentAudioPlayer) {
+            currentAudioPlayer.pause();
+            currentAudioPlayer = null;
+        }
         if (currentSpeechTimer) {
             clearTimeout(currentSpeechTimer);
             currentSpeechTimer = null;
+        }
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
         }
 
         var allBtns = document.querySelectorAll(".btn-loa");
@@ -577,95 +576,129 @@
             allBtns[b].style.opacity = "0.35";
         }
 
-        // Bộ lọc cực mạnh: Xóa thẻ HTML, xóa &nbsp; và quét sạch mọi ký tự ẩn từ Word/PDF
         var lamSachTuyetDoi = function(htmlStr) {
             var str = String(htmlStr || "")
-                .replace(/<[^>]*>/g, "")          // 1. Xóa sạch thẻ <u>, <b>, <i>...
-                .replace(/&nbsp;/gi, " ")         // 2. Đổi mã &nbsp; thành dấu cách thường
-                .replace(/[\u00A0\u200B-\u200D\uFEFF\u00AD]/g, " "); // 3. Xóa sạch ký tự ẩn của Word/Sheets
+                .replace(/<[^>]*>/g, "")
+                .replace(/&nbsp;?/gi, " ")
+                .replace(/[\u00A0\u200B-\u200D\uFEFF\u00AD]/g, " ");
             var div = document.createElement("div");
             div.innerHTML = str;
             return (div.textContent || div.innerText || "").replace(/\s+/g, " ").trim();
         };
 
-        var audioTag = String(item.audio || "").trim().toUpperCase();
         var qText = lamSachTuyetDoi(item.q);
         var qNoNumber = qText.replace(/^\d+[\.\)]\s*/, "").trim();
-        var partText = lamSachTuyetDoi(item.part || "");
-
-        var isPhatAm = (audioTag === "PHATAM" || audioTag === "ABCD") ||
-                       (qNoNumber === "") ||
-                       /underlined|stress|pronunciation/i.test(qText + " " + partText);
-
         var danhSachDoanDoc = [];
+        var laTuDon = false;
 
-        if (isPhatAm && item.opts && item.opts.length > 0) {
-            for (var j = 0; j < item.opts.length; j++) {
-                var optClean = lamSachTuyetDoi(item.opts[j]);
-                // Bỏ "A. ", "B. ", giữ lại đúng từ tiếng Anh sạch (không thêm chữ Option A nữa)
-                optClean = optClean.replace(/^[A-D][\.\)]\s*/i, "").trim().toLowerCase();
-                if (optClean) {
-                    danhSachDoanDoc.push(optClean);
-                }
+        // Trường hợp 1: Cả A, B, C, D nằm chung trong cột CauHoi
+        if (/\bA\s*[\.\)]\s*.+\bB\s*[\.\)]\s*.+\bC\s*[\.\)]\s*.+\bD\s*[\.\)]/i.test(qNoNumber)) {
+            laTuDon = true;
+            var parts = qNoNumber.split(/\s+(?=[B-D]\s*[\.\)])/i);
+            for (var p = 0; p < parts.length; p++) {
+                var tuClean = parts[p].replace(/^[A-D]\s*[\.\)]\s*/i, "").trim().toLowerCase();
+                if (tuClean) danhSachDoanDoc.push(tuClean);
             }
-        } else {
-            var cleanText = qNoNumber.replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ");
-            cleanText = cleanText.replace(/[_…]+/g, ", ");
+        } 
+        // Trường hợp 2: 4 phương án nằm ở 4 cột DapAnA, B, C, D
+        else if (qNoNumber === "" && item.opts && item.opts.length > 0) {
+            laTuDon = true;
+            for (var j = 0; j < item.opts.length; j++) {
+                var optClean = lamSachTuyetDoi(item.opts[j]).replace(/^[A-D]\s*[\.\)]\s*/i, "").trim().toLowerCase();
+                if (optClean) danhSachDoanDoc.push(optClean);
+            }
+        } 
+        // Trường hợp 3: Câu hỏi ngữ pháp / hội thoại bình thường
+        else {
+            var cleanText = qNoNumber.replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ").replace(/[_…]+/g, ", ");
             if (cleanText) danhSachDoanDoc.push(cleanText);
         }
 
         if (danhSachDoanDoc.length === 0) return;
 
-        // Chọn giọng nữ tiếng Anh sáng tiếng
-        var voices = window.speechSynthesis.getVoices();
-        var enVoice = null;
-        var giongNuUuTien = ["Aria", "Jenny", "Google US English", "Zira", "Samantha", "Sonia", "Libby", "Female"];
-        for (var v = 0; v < voices.length; v++) {
-            var vLang = (voices[v].lang || "").toLowerCase();
-            if (vLang.indexOf("en") === 0) {
-                if (!enVoice) enVoice = voices[v];
-                for (var k = 0; k < giongNuUuTien.length; k++) {
-                    if (voices[v].name.indexOf(giongNuUuTien[k]) !== -1) {
-                        enVoice = voices[v];
-                        break;
-                    }
-                }
-            }
-        }
-
         btn.style.opacity = "1";
         var step = 0;
 
-        function docDoanTiepTheo() {
-            if (step >= danhSachDoanDoc.length) {
-                btn.style.opacity = "0.35";
+        // Hàm dự phòng dùng giọng đọc trình duyệt (ép ngữ cảnh câu tiếng Anh để chống đánh vần)
+        function docBangTrinhDuyet(textStr, onDone) {
+            if (!('speechSynthesis' in window)) {
+                onDone();
                 return;
             }
-
-            var msg = new SpeechSynthesisUtterance(danhSachDoanDoc[step]);
+            // Nếu là từ đơn lẻ, ghép vào mẫu câu tiếng Anh chuẩn để Chrome không bao giờ đánh vần
+            var cauDoc = (laTuDon && textStr.split(" ").length === 1) ? ("The word is: " + textStr + ".") : textStr;
+            var msg = new SpeechSynthesisUtterance(cauDoc);
             msg.lang = "en-US";
             msg.rate = TOC_DO_DOC;
-            msg.pitch = 1.12;
-            if (enVoice) msg.voice = enVoice;
+            msg.pitch = 1.1;
 
-            msg.onend = function() {
-                step++;
-                if (step < danhSachDoanDoc.length) {
-                    currentSpeechTimer = setTimeout(docDoanTiepTheo, NGHI_GIUA_CAC_TU);
-                } else {
-                    btn.style.opacity = "0.35";
+            var voices = window.speechSynthesis.getVoices();
+            for (var v = 0; v < voices.length; v++) {
+                if ((voices[v].lang || "").toLowerCase().indexOf("en") === 0) {
+                    msg.voice = voices[v];
+                    if (voices[v].name.indexOf("Google") !== -1 || voices[v].name.indexOf("Aria") !== -1 || voices[v].name.indexOf("Zira") !== -1) break;
                 }
-            };
-
-            msg.onerror = function() {
-                btn.style.opacity = "0.35";
-            };
-
+            }
+            msg.onend = onDone;
+            msg.onerror = onDone;
             window.speechSynthesis.speak(msg);
         }
 
-        setTimeout(docDoanTiepTheo, 60);
+        function phatDoanTiepTheo() {
+            if (step >= danhSachDoanDoc.length) {
+                btn.style.opacity = "0.35";
+                currentAudioPlayer = null;
+                return;
+            }
+
+            var currentText = danhSachDoanDoc[step];
+            var fetchTts = GOOGLE_SCRIPT_URL + "?action=tts&text=" + encodeURIComponent(currentText);
+
+            fetch(fetchTts)
+                .then(function(res) { return res.json(); })
+                .then(function(data) {
+                    // Kiểm tra xem base64 trả về có thực sự là file âm thanh hợp lệ không (lớn hơn 500 ký tự)
+                    if (!data.audioBase64 || data.audioBase64.length < 500) {
+                        throw new Error("Invalid MP3");
+                    }
+                    var audio = new Audio(data.audioBase64);
+                    audio.playbackRate = TOC_DO_DOC;
+                    currentAudioPlayer = audio;
+
+                    var xongDoanNay = function() {
+                        step++;
+                        if (step < danhSachDoanDoc.length) {
+                            currentSpeechTimer = setTimeout(phatDoanTiepTheo, NGHI_GIUA_CAC_TU);
+                        } else {
+                            btn.style.opacity = "0.35";
+                            currentAudioPlayer = null;
+                        }
+                    };
+
+                    audio.onended = xongDoanNay;
+                    audio.onerror = function() {
+                        docBangTrinhDuyet(currentText, xongDoanNay);
+                    };
+                    audio.play().catch(function() {
+                        docBangTrinhDuyet(currentText, xongDoanNay);
+                    });
+                })
+                .catch(function() {
+                    // Tự động chuyển sang giọng trình duyệt có chống đánh vần nếu Apps Script chưa triển khai hoặc bị chặn
+                    docBangTrinhDuyet(currentText, function() {
+                        step++;
+                        if (step < danhSachDoanDoc.length) {
+                            currentSpeechTimer = setTimeout(phatDoanTiepTheo, NGHI_GIUA_CAC_TU);
+                        } else {
+                            btn.style.opacity = "0.35";
+                        }
+                    });
+                });
+        }
+
+        phatDoanTiepTheo();
     }
+
 
     function chuyenLinkAudio(url) {
         if (!url) return "";
