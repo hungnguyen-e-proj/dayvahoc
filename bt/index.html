@@ -580,6 +580,16 @@
 
     window.speechSynthesis.speak(msg);
 }
+    function chuyenLinkAudio(url) {
+    if (!url) return "";
+    // Tự động chuyển link chia sẻ Google Drive sang link phát trực tiếp
+    var match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
+    if (url.indexOf("https://google.com") !== -1 && match && match[1]) {
+        return "https://google.com" + match[1];
+    }
+    return url;
+}
+
         </script>
     </body>
 </html>
