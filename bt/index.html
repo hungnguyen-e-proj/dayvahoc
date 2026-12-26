@@ -596,19 +596,26 @@
 
     if (!vanBanCanDoc) return;
 
-    var msg = new SpeechSynthesisUtterance(vanBanCanDoc);
+        var msg = new SpeechSynthesisUtterance(vanBanCanDoc);
     msg.lang = "en-US";
-    msg.rate = isPhatAm ? 0.72 : 0.85;
+    msg.rate = isPhatAm ? 0.75 : 0.88; // Tốc độ vừa phải, rõ chữ
+    msg.pitch = 1.12;                  // Nâng nhẹ tông giọng (1.0 là mặc định -> 1.12 giúp giọng sáng, trong trẻo hơn)
 
-    // 2. Ép cứng chọn đúng gói giọng tiếng Anh (tránh rơi về giọng tiếng Việt gây đánh vần)
+    // Ưu tiên chọn các giọng NỮ trong trẻo (Aria, Jenny, Google US English, Zira, Samantha...)
     var voices = window.speechSynthesis.getVoices();
     var enVoice = null;
+    var giongNuUuTien = ["Aria", "Jenny", "Google US English", "Zira", "Samantha", "Sonia", "Libby", "Female"];
+
     for (var v = 0; v < voices.length; v++) {
         var vLang = (voices[v].lang || "").toLowerCase();
-        if (vLang === "en-us" || vLang === "en_us" || vLang === "en-gb" || vLang === "en_gb") {
-            enVoice = voices[v];
-            if (voices[v].name.indexOf("Google") !== -1 || voices[v].name.indexOf("Natural") !== -1 || voices[v].name.indexOf("Zira") !== -1 || voices[v].name.indexOf("David") !== -1) {
-                break; // Ưu tiên giọng chuẩn tự nhiên của Google/Microsoft
+        if (vLang.indexOf("en") === 0) {
+            if (!enVoice) enVoice = voices[v]; // Lưu tạm giọng tiếng Anh đầu tiên tìm thấy
+            // Kiểm tra xem có trúng tên giọng nữ trong trẻo ưu tiên không
+            for (var k = 0; k < giongNuUuTien.length; k++) {
+                if (voices[v].name.indexOf(giongNuUuTien[k]) !== -1) {
+                    enVoice = voices[v];
+                    break;
+                }
             }
         }
     }
