@@ -326,7 +326,8 @@
                     }
 
                     // 2. Nút loa đọc tự động câu hỏi tiếng Anh (ẩn nút đọc AI nếu câu đã có file MP3 riêng)
-                    var btnLoa = item.audio ? "" : '<button type="button" onclick="docCauHoi(this, \'' + encodeURIComponent(item.q) + '\')" style="border:1px solid #cbd5e1; background:#f0fdfa; color:#0f766e; border-radius:6px; padding:1px 7px; margin-left:8px; cursor:pointer; font-size:14px; vertical-align:middle;" title="Nghe đọc câu hỏi">🔊</button>';
+                    var btnLoa = item.audio ? "" : '<button type="button" onclick="docCauHoi(this, \'' + encodeURIComponent(item.q) + '\')" style="border:1px solid #e2e8f0; background:transparent; color:#64748b; opacity:0.45; border-radius:6px; padding:1px 6px; margin-left:6px; cursor:pointer; font-size:13px; vertical-align:middle; transition:0.2s;" onmouseover="this.style.opacity=\'1\'" onmouseout="this.style.opacity=\'0.45\'" title="Nghe đọc câu hỏi">🔊</button>';
+
                     html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
 
                     if (item.type === "TN") {
