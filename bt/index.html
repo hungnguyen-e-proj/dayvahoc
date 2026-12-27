@@ -559,8 +559,8 @@
         var item = DANH_SACH_CAU_HOI[idx];
         if (!item) return;
 
-        var CHO_TRUOC_KHI_DOC = 200; // Im lặng 0.2 giây (200ms) trước khi đọc A
-        var DIEM_DUNG_MS      = 250; // Điểm dừng 0.25 giây (250ms) giữa A -> B -> C -> D
+        var CHO_TRUOC_KHI_DOC = 150; // Im lặng 0.15 giây (150ms) trước khi đọc A
+        var DIEM_DUNG_MS      = 200; // Điểm dừng 0.2 giây (200ms) giữa A -> B -> C -> D
 
         window.speechSynthesis.cancel();
         if (currentSpeechTimer) {
