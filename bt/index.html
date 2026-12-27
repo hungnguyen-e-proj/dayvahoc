@@ -590,14 +590,19 @@
 
         var currentSpeechTimer = null;
 
+       if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = function() { window.speechSynthesis.getVoices(); };
+    }
+
     function docCauHoiTheoIndex(btn) {
         if (!('speechSynthesis' in window)) return;
         var idx = parseInt(btn.getAttribute("data-idx"), 10);
         var item = DANH_SACH_CAU_HOI[idx];
         if (!item) return;
 
-        var CHO_TRUOC_KHI_DOC = 100; // Im lặng 0.1 giây (150ms) trước khi đọc A
-        var DIEM_DUNG_MS      = 0; // Điểm dừng 0.0 giây (200ms) giữa A -> B -> C -> D
+        var CHO_TRUOC_KHI_DOC = 100;
+        var DIEM_DUNG_MS      = 0;
 
         window.speechSynthesis.cancel();
         if (currentSpeechTimer) {
@@ -631,9 +636,8 @@
         var nhan = new Array("A", "B", "C", "D");
 
         if (words.length > 0 && (qClean === "" || /\bA\s*[\.\)]/i.test(qClean))) {
-            // Bỏ hoàn toàn đề mục trên Câu 1 lẫn Câu 2, vào thẳng A, B, C, D luôn
             for (var m = 0; m < words.length; m++) {
-                var prefix = nhan[m] ? (nhan[m] + ", ") : "";
+                var prefix = nhan[m] ? (nhan[m] + ". ") : "";
                 danhSachDoc.push(prefix + words[m] + ".");
             }
         } else {
@@ -645,11 +649,25 @@
 
         var voices = window.speechSynthesis.getVoices();
         var enVoice = null;
-        for (var v = 0; v < voices.length; v++) {
-            var vName = voices[v].name || "";
-            if (vName.indexOf("Aria") !== -1 || vName.indexOf("Jenny") !== -1 || vName.indexOf("Google US English") !== -1 || vName.indexOf("Zira") !== -1) {
-                enVoice = voices[v];
-                break;
+        var uuTien = ["Aria", "Jenny", "Google US English", "Samantha", "Daniel", "Karen", "Moira", "Alex", "Zira"];
+
+        for (var u = 0; u < uuTien.length; u++) {
+            for (var v = 0; v < voices.length; v++) {
+                if ((voices[v].name || "").indexOf(uuTien[u]) !== -1) {
+                    enVoice = voices[v];
+                    break;
+                }
+            }
+            if (enVoice) break;
+        }
+
+        if (!enVoice) {
+            for (var k = 0; k < voices.length; k++) {
+                var lang = (voices[k].lang || "").toLowerCase();
+                if (lang === "en-us" || lang === "en_us" || lang.indexOf("en") === 0) {
+                    enVoice = voices[k];
+                    break;
+                }
             }
         }
 
