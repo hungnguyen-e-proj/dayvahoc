@@ -61,12 +61,14 @@
         .note-box { background: #f0fdfa; border-left: 4px solid #0f766e; padding: 10px 12px; border-radius: 6px; font-size: 13.5px; color: #334155; margin-bottom: 16px; line-height: 1.45; }
         .footer-info { text-align: center; font-size: 12px; color: #64748b; padding: 12px 16px 18px; border-top: 1px solid #f1f5f9; }
     
-     /* 1. Khung bọc ngoài: Khóa chặt trong lề màn hình, tuyệt đối không làm hẹp ô tự luận */
-  div:has(> iframe[src*="https://google.com"]) {
+       /* 1. Khung bọc ngoài: Bắt trúng mọi khung chứa iframe Google Drive */
+  div:has(> iframe[src*="drive"]) {
     display: block !important;
     width: 100% !important;
     max-width: 520px !important;
     height: 46px !important;
+    min-height: 46px !important;
+    max-height: 46px !important;
     margin: 10px auto !important;
     overflow: hidden !important;
     position: relative !important;
@@ -76,7 +78,7 @@
   }
 
   /* 2. Thanh phát nhạc trên máy tính */
-  iframe[src*="https://google.com"] {
+  iframe[src*="drive"] {
     position: absolute !important;
     top: 0 !important;
     left: 0 !important;
@@ -89,7 +91,7 @@
   }
 
   /* 3. Miếng che góc phải */
-  div:has(> iframe[src*="https://google.com"])::after {
+  div:has(> iframe[src*="drive"])::after {
     content: "" !important;
     position: absolute !important;
     top: 0 !important;
@@ -100,23 +102,24 @@
     z-index: 999 !important;
   }
 
-  /* 4. RIÊNG CHO ĐIỆN THOẠI: Thu nhỏ trình đọc còn 72% để vừa khít mọi điện thoại */
+  /* 4. RIÊNG CHO ĐIỆN THOẠI: Thu nhỏ trình đọc còn 72%, không làm hẹp ô tự luận */
   @media (max-width: 600px) {
-    div:has(> iframe[src*="https://google.com"]) {
+    div:has(> iframe[src*="drive"]) {
       max-width: 100% !important;
       height: 40px !important;
+      min-height: 40px !important;
+      max-height: 40px !important;
     }
-    iframe[src*="https://google.com"] {
+    iframe[src*="drive"] {
       width: 460px !important;
       margin-top: -58px !important;
       transform: scale(0.72) !important;
       transform-origin: 0 32px !important;
     }
-    div:has(> iframe[src*="https://google.com"])::after {
+    div:has(> iframe[src*="drive"])::after {
       width: 36px !important;
     }
   }
-
 
 </style>
 
