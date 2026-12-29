@@ -236,69 +236,10 @@
             .trim();
     }
 
-    // =========================================================================
-    // QUẢN LÝ ÂM THANH SONG SONG (AI + MP3 GITHUB + GOOGLE DRIVE)
-    // =========================================================================
+    //  =========================================================================
+        QUẢN LÝ ÂM THANH SONG SONG (AI + MP3 GITHUB + GOOGLE DRIVE)
+    //  =========================================================================
     var speechTimeoutId = null;
-
-    function dungTatCaAudio() {
-        if (speechTimeoutId) clearTimeout(speechTimeoutId);
-        if ('speechSynthesis' in window) {
-            window.speechSynthesis.cancel();
-        }
-        var audios = document.querySelectorAll('audio');
-        for (var i = 0; i < audios.length; i++) {
-            audios[i].pause();
-            audios[i].currentTime = 0;
-        }
-        var iframes = document.querySelectorAll('iframe[src*="drive"]');
-        for (var i = 0; i < iframes.length; i++) {
-            var currentSrc = iframes[i].src;
-            iframes[i].src = "";
-            iframes[i].src = currentSrc;
-        }
-    }
-
-    document.addEventListener('play', function(e) {
-        if (e.target && e.target.tagName === 'AUDIO') {
-            if (speechTimeoutId) clearTimeout(speechTimeoutId);
-            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-
-            var audios = document.querySelectorAll('audio');
-            for (var i = 0; i < audios.length; i++) {
-                if (audios[i] !== e.target) {
-                    audios[i].pause();
-                }
-            }
-            var iframes = document.querySelectorAll('iframe[src*="drive"]');
-            for (var i = 0; i < iframes.length; i++) {
-                var currentSrc = iframes[i].src;
-                iframes[i].src = "";
-                iframes[i].src = currentSrc;
-            }
-        }
-    }, true);
-
-    document.addEventListener("visibilitychange", function() {
-        if (document.hidden) {
-            dungTatCaAudio();
-        }
-    });
-
-    window.addEventListener("pagehide", dungTatCaAudio);
-
-    function docAI(text) {
-        if (!('speechSynthesis' in window)) return;
-        var u = new SpeechSynthesisUtterance(text);
-        u.lang = "en-US";
-        u.rate = 0.92;
-        window.speechSynthesis.speak(u);
-    }
-
-    // =========================================================================
-    // BẢNG TÙY BIẾN NHỊP ĐỌC AI TỰ NHIÊN (1000 = 1 GIÂY)
-    // =========================================================================
-        var speechTimeoutId = null;
 
     function dungTatCaAudio() {
         if (speechTimeoutId) clearTimeout(speechTimeoutId);
@@ -326,6 +267,12 @@
             for (var i = 0; i < audios.length; i++) {
                 if (audios[i] !== e.target) audios[i].pause();
             }
+            var iframes = document.querySelectorAll('iframe[src*="drive"]');
+            for (var i = 0; i < iframes.length; i++) {
+                var currentSrc = iframes[i].src;
+                iframes[i].src = "";
+                iframes[i].src = currentSrc;
+            }
         }
     }, true);
 
@@ -335,9 +282,28 @@
 
     window.addEventListener("pagehide", dungTatCaAudio);
 
+    // Hàm chuyển đổi cú pháp [mp3:ten_file.mp3] thành thanh nghe gọn đẹp
+    function chuyenCuPhapMp3(text) {
+        return String(text || "").replace(/\[mp3:\s*([^\]]+)\]/gi, function(match, fileName) {
+            var clean = fileName.trim();
+            if (!/\.mp3$/i.test(clean)) clean += ".mp3";
+            var fullUrl = "https://" + "hungnguyen-e-proj.github.io/dayvahoc/audio/" + clean;
+            return '<audio controls controlsList="nodownload" preload="metadata" style="display:inline-block; width:230px; height:26px; opacity:0.8; vertical-align:middle; margin-left:8px;"><source src="' + fullUrl + '" type="audio/mpeg"></audio>';
+        });
+    }
+
+    function docAI(text) {
+        if (!('speechSynthesis' in window)) return;
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = "en-US";
+        u.rate = 0.92;
+        window.speechSynthesis.speak(u);
+    }
+
+    // Bảng tùy biến nhịp đọc AI tự nhiên (1000 = 1 giây)
     var CAU_HINH_DOC_AI = {
         tocDoDoc: 0.90,   // Tốc độ đọc (0.85 chậm vừa, 0.90 tự nhiên, 1.0 bình thường)
-        sauCauHoi: 450,   // Nghỉ sau tiêu đề câu hỏi (nếu có) trước khi đọc A
+        sauCauHoi: 450,   // Nghỉ sau tiêu đề câu hỏi trước khi đọc A
         sauA: 400,        // Nghỉ sau đáp án A
         sauB: 400,        // Nghỉ sau đáp án B
         sauC: 450         // Nghỉ sau đáp án C
@@ -352,7 +318,6 @@
 
             var rawText = String(utterance.text);
 
-            // Làm sạch khoảng trắng ảo và tách các phần
             var formattedText = rawText
                 .replace(/&nbsp;?|&#160;?/gi, " ")
                 .replace(/[\u200B-\u200D\uFEFF\u2060\u00A0\t\r\n]+/g, " ")
@@ -379,7 +344,6 @@
                 if (idx >= parts.length) return;
                 var currentPart = parts[idx];
 
-                // Thêm dấu chấm cuối từ để AI hạ giọng tự nhiên như đọc hết một ý
                 if (!/[\.\?\!]$/.test(currentPart)) {
                     currentPart += ".";
                 }
@@ -390,7 +354,6 @@
                 u.pitch = 1;
                 u.volume = 1;
 
-                // Xác định thời gian nghỉ riêng cho từng phần
                 var delayTime = CAU_HINH_DOC_AI.sauCauHoi;
                 if (/^A,/i.test(currentPart)) delayTime = CAU_HINH_DOC_AI.sauA;
                 else if (/^B,/i.test(currentPart)) delayTime = CAU_HINH_DOC_AI.sauB;
@@ -408,7 +371,6 @@
             speakNext();
         };
     }
-
     // =========================================================================
 
     window.onload = function() {
