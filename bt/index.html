@@ -236,9 +236,9 @@
             .trim();
     }
 
-    //  =========================================================================
-        QUẢN LÝ ÂM THANH SONG SONG (AI + MP3 GITHUB + GOOGLE DRIVE)
-    //  =========================================================================
+       // =========================================================================
+    // QUẢN LÝ ÂM THANH SONG SONG (AI + MP3 GITHUB + GOOGLE DRIVE)
+    // =========================================================================
     var speechTimeoutId = null;
 
     function dungTatCaAudio() {
@@ -282,7 +282,6 @@
 
     window.addEventListener("pagehide", dungTatCaAudio);
 
-    // Hàm chuyển đổi cú pháp [mp3:ten_file.mp3] thành thanh nghe gọn đẹp
     function chuyenCuPhapMp3(text) {
         return String(text || "").replace(/\[mp3:\s*([^\]]+)\]/gi, function(match, fileName) {
             var clean = fileName.trim();
@@ -300,13 +299,12 @@
         window.speechSynthesis.speak(u);
     }
 
-    // Bảng tùy biến nhịp đọc AI tự nhiên (1000 = 1 giây)
     var CAU_HINH_DOC_AI = {
-        tocDoDoc: 0.90,   // Tốc độ đọc (0.85 chậm vừa, 0.90 tự nhiên, 1.0 bình thường)
-        sauCauHoi: 450,   // Nghỉ sau tiêu đề câu hỏi trước khi đọc A
-        sauA: 400,        // Nghỉ sau đáp án A
-        sauB: 400,        // Nghỉ sau đáp án B
-        sauC: 450         // Nghỉ sau đáp án C
+        tocDoDoc: 0.90,
+        sauCauHoi: 450,
+        sauA: 400,
+        sauB: 400,
+        sauC: 450
     };
 
     if ('speechSynthesis' in window) {
@@ -371,6 +369,7 @@
             speakNext();
         };
     }
+
     // =========================================================================
 
     window.onload = function() {
