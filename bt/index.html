@@ -88,21 +88,29 @@
             flex: 1;
             min-width: 260px;
         }
-        .btn-ai-speak {
-            background: #f0fdfa;
-            color: #0f766e;
-            border: 1px solid #99f6e4;
-            border-radius: 6px;
-            padding: 3px 9px;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-            white-space: nowrap;
-            transition: 0.15s;
-        }
-        .btn-ai-speak:hover {
-            background: #ccfbf1;
-        }
+        /* Nút loa AI nhỏ gọn, mờ nhẹ tinh tế */
+.btn-ai-speak {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    opacity: 0.45; /* Độ mờ mặc định (0.1 là rất mờ -> 1.0 là rõ hẳn) */
+    transition: opacity 0.2s, background 0.2s;
+    vertical-align: middle;
+    margin-left: 6px;
+}
+.btn-ai-speak:hover, .btn-ai-speak:focus {
+    opacity: 1;
+    background: #e2e8f0;
+    color: #0f766e;
+}
 
         @media (max-width: 600px) {
             .grid-4-opts {
@@ -287,30 +295,35 @@
         window.speechSynthesis.speak(u);
     }
 
+        // =========================================================================
+    // BẢNG TÙY BIẾN NHỊP ĐỌC AI TỰ NHIÊN (1000 = 1 GIÂY)
+    // =========================================================================
+    var CAU_HINH_DOC_AI = {
+        tocDoDoc: 0.90,   // Tốc độ đọc (0.85 chậm vừa, 0.90 tự nhiên, 1.0 bình thường)
+        sauCauHoi: 450,   // Nghỉ sau tiêu đề câu hỏi (nếu có) trước khi đọc A
+        sauA: 400,        // Nghỉ sau đáp án A
+        sauB: 400,        // Nghỉ sau đáp án B
+        sauC: 450         // Nghỉ sau đáp án C
+    };
+
     if ('speechSynthesis' in window) {
         var originalSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
 
         window.speechSynthesis.speak = function(utterance) {
             if (!utterance || !utterance.text) return;
-
             dungTatCaAudio();
 
             var rawText = String(utterance.text);
 
+            // Làm sạch khoảng trắng ảo và tách các phần
             var formattedText = rawText
                 .replace(/&nbsp;?|&#160;?/gi, " ")
-                .replace(/[\u200B-\u200D\uFEFF\u2060\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000\t\r\n]+/g, " ")
+                .replace(/[\u200B-\u200D\uFEFF\u2060\u00A0\t\r\n]+/g, " ")
                 .replace(/\s{2,}/g, " ")
                 .trim()
                 .replace(/_{2,}/g, " ... ")
-                .replace(/(^|[\s\;\,\.\!\?a-z0-9])([A-D])[\.\:\)]\s*/g, "$1 | $2. ")
-                .replace(/([a-z0-9])([A-D])(?=[a-z]{2,})/g, "$1 | $2. ")
-                .replace(/(^|\s)(\d+[\.\:\)])([a-zA-Z])/g, "$1$2 $3")
-                .replace(/([,\;\?\!])([a-zA-Z])/g, "$1 $2")
-                .replace(/([a-z])\.([A-Z])/g, "$1. $2")
-                .replace(/([a-zA-Z])\/([a-zA-Z])/g, "$1, $2")
-                // Bỏ dấu chấm kết thúc câu để AI không tự cộng thêm độ trễ của trình duyệt
-                .replace(/([a-zA-Z0-9])\s*\|\s*([A-D]\.)/g, "$1 | $2");
+                .replace(/(^|[\s\;\,\.\!\?a-z0-9])([A-D])[\.\:\)]\s*/g, "$1 | $2, ")
+                .replace(/([a-z0-9])([A-D])(?=[a-z]{2,})/g, "$1 | $2, ");
 
             var parts = formattedText.split("|").map(function(s) {
                 return s.replace(/^[\.\,\:\;\s]+/, "").trim();
@@ -319,7 +332,7 @@
             });
 
             if (parts.length <= 1) {
-                utterance.rate = utterance.rate || 0.92;
+                utterance.rate = CAU_HINH_DOC_AI.tocDoDoc;
                 originalSpeak(utterance);
                 return;
             }
@@ -327,16 +340,30 @@
             var idx = 0;
             function speakNext() {
                 if (idx >= parts.length) return;
-                var u = new SpeechSynthesisUtterance(parts[idx]);
+                var currentPart = parts[idx];
+
+                // Thêm dấu chấm cuối từ để AI hạ giọng tự nhiên như đọc hết một ý
+                if (!/[\.\?\!]$/.test(currentPart)) {
+                    currentPart += ".";
+                }
+
+                var u = new SpeechSynthesisUtterance(currentPart);
                 u.lang = utterance.lang || "en-US";
-                u.rate = 0.92;
-                u.pitch = utterance.pitch || 1;
-                u.volume = utterance.volume || 1;
+                u.rate = CAU_HINH_DOC_AI.tocDoDoc;
+                u.pitch = 1;
+                u.volume = 1;
+
+                // Xác định thời gian nghỉ riêng cho từng phần
+                var delayTime = CAU_HINH_DOC_AI.sauCauHoi;
+                if (/^A,/i.test(currentPart)) delayTime = CAU_HINH_DOC_AI.sauA;
+                else if (/^B,/i.test(currentPart)) delayTime = CAU_HINH_DOC_AI.sauB;
+                else if (/^C,/i.test(currentPart)) delayTime = CAU_HINH_DOC_AI.sauC;
 
                 u.onend = function() {
                     idx++;
-                    // Ngắt nhịp gọn 300ms (kết hợp độ trễ tự nhiên của trình duyệt sẽ nằm gọn dưới 0,7 giây)
-                    speechTimeoutId = setTimeout(speakNext, 300);
+                    if (idx < parts.length) {
+                        speechTimeoutId = setTimeout(speakNext, delayTime);
+                    }
                 };
                 originalSpeak(u);
             }
@@ -345,14 +372,6 @@
         };
     }
 
-    function chuyenCuPhapMp3(str) {
-        if (!str) return "";
-        return String(str).replace(/\[mp3:([^\]]+)\]/gi, function(match, fname) {
-            var clean = fname.trim();
-            if (!/\.mp3$/i.test(clean)) clean += ".mp3";
-            return '<audio controls controlsList="nodownload" preload="metadata" style="display:inline-block; width:230px; height:26px; opacity:0.8; vertical-align:middle; margin-left:8px;"><source src="../audio/' + clean + '" type="audio/mpeg"></audio>';
-        });
-    }
     // =========================================================================
 
     window.onload = function() {
