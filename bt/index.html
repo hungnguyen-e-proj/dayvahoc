@@ -476,21 +476,15 @@
                         html += '<div class="sec-title">' + item.part + '</div>';
                     }
 
-                    // Tự động chia 4 cột thẳng tắp nếu câu hỏi là dạng 4 từ A. B. C. D. nằm ngang
+                    // Tự động chia 4 cột thẳng tắp nếu câu hỏi là dạng 4 từ A. B. C. D. nằm ngang (có hoặc không có số thứ tự đầu dòng)
                     var qContent = item.q;
                     var plainQ = qContent.replace(/<[^>]*>/g, '').replace(/&nbsp;?/gi, ' ').trim();
-                    if (/^A\.\s+.+\s+B\.\s+.+\s+C\.\s+.+\s+D\.\s+/i.test(plainQ) && qContent.indexOf('<audio') === -1 && qContent.indexOf('<iframe') === -1) {
-                        qContent = qContent.replace(/&nbsp;?/gi, ' ').replace(
-                            /(A\.\s*.*?)\s+(B\.\s*.*?)\s+(C\.\s*.*?)\s+(D\.\s*.*)/i,
-                                                var qContent = item.q;
-                    var plainQ = qContent.replace(/<[^>]*>/g, '').replace(/&nbsp;?/gi, ' ').trim();
-                    if (/^(?:\d+[\.\:\)]\s*)?A\.\s+.+\s+B\.\s+.+\s+C\.\s+.+\s+D\.\s+/i.test(plainQ) && qContent.indexOf('<audio') === -1 && qContent.indexOf('<iframe') === -1) {
+                    if (/^(?:\d+[\.\:\)]\s*)?A\.\s+.+\s+B\.\s+.+\s+C\.\s+.+\s+D\.\s+/i.test(plainQ) && qContent.indexOf('<audio') === -1 && qContent.indexOf('<iframe') === -1 && qContent.indexOf('onclick') === -1) {
                         qContent = qContent.replace(/&nbsp;?/gi, ' ').replace(
                             /^((?:\d+[\.\:\)]\s*)?)(A\.\s*.*?)\s+(B\.\s*.*?)\s+(C\.\s*.*?)\s+(D\.\s*.*)/i,
                             '$1<div class="grid-4-opts" style="margin-top:6px;"><span>$2</span><span>$3</span><span>$4</span><span>$5</span></div>'
                         );
                     }
-
 
                     html += '<div class="q-box"><div class="q-text">' + qContent + '</div>';
 
