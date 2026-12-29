@@ -295,9 +295,46 @@
         window.speechSynthesis.speak(u);
     }
 
-        // =========================================================================
+    // =========================================================================
     // BẢNG TÙY BIẾN NHỊP ĐỌC AI TỰ NHIÊN (1000 = 1 GIÂY)
     // =========================================================================
+        var speechTimeoutId = null;
+
+    function dungTatCaAudio() {
+        if (speechTimeoutId) clearTimeout(speechTimeoutId);
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+        var audios = document.querySelectorAll('audio');
+        for (var i = 0; i < audios.length; i++) {
+            audios[i].pause();
+            audios[i].currentTime = 0;
+        }
+        var iframes = document.querySelectorAll('iframe[src*="drive"]');
+        for (var i = 0; i < iframes.length; i++) {
+            var currentSrc = iframes[i].src;
+            iframes[i].src = "";
+            iframes[i].src = currentSrc;
+        }
+    }
+
+    document.addEventListener('play', function(e) {
+        if (e.target && e.target.tagName === 'AUDIO') {
+            if (speechTimeoutId) clearTimeout(speechTimeoutId);
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+            var audios = document.querySelectorAll('audio');
+            for (var i = 0; i < audios.length; i++) {
+                if (audios[i] !== e.target) audios[i].pause();
+            }
+        }
+    }, true);
+
+    document.addEventListener("visibilitychange", function() {
+        if (document.hidden) dungTatCaAudio();
+    });
+
+    window.addEventListener("pagehide", dungTatCaAudio);
+
     var CAU_HINH_DOC_AI = {
         tocDoDoc: 0.90,   // Tốc độ đọc (0.85 chậm vừa, 0.90 tự nhiên, 1.0 bình thường)
         sauCauHoi: 450,   // Nghỉ sau tiêu đề câu hỏi (nếu có) trước khi đọc A
