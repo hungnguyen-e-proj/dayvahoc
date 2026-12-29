@@ -8,7 +8,7 @@
     <style>
         * { box-sizing: border-box; font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
         body { margin: 0; padding: 16px; background: #f1f5f9; color: #1e293b; }
-        .container { max-width: 760px; margin: 54px auto 0; background: #ffffff; border-radius: 14px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);}
+        .container { max-width: 760px; margin: 0 auto; background: #ffffff; border-radius: 14px; box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);}
         .header { background: linear-gradient(135deg, #0f766e, #115e59); color: #fff; padding: 20px; text-align: center; position: relative; border-radius: 14px 14px 0 0;}
         .header h2 { margin: 0 0 6px; font-size: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
         .header p { margin: 0; font-size: 13px; opacity: 0.9; }
@@ -25,7 +25,7 @@
         .btn-retry { background: #0284c7; color: #fff; margin-top: 12px; }
         .btn-retry:hover:not(:disabled) { background: #0369a1; }
         .btn:disabled { background: #94a3b8; cursor: not-allowed; }
-        #test-screen { padding-top: 20px; }
+        #test-screen { padding-top: 64px; }
         .top-bar { 
             position: fixed; 
             top: 0; 
@@ -47,82 +47,58 @@
         .student-badge { font-weight: 700; color: #0f766e; font-size: 14px; }
         .timer-badge { font-weight: 700; color: #b91c1c; font-size: 15px; background: #fff; padding: 4px 10px; border-radius: 6px; border: 1px solid #fecaca; }
         .sec-title { font-weight: 700; color: #115e59; background: #f8fafc; padding: 9px 12px; border-left: 4px solid #0f766e; border-radius: 4px; margin: 18px 0 12px; font-size: 15px; }
-        .q-box { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
-        .q-text { font-weight: 600; font-size: 15px; margin-bottom: 6px; line-height: 1.4; }
-        .opt { padding: 5px 10px; border: 1.5px solid #e2e8f0; border-radius: 7px; margin-bottom: 4px; cursor: pointer; font-size: 14.5px; line-height: 1.3; transition: 0.15s; user-select: none; }
+        .q-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 14px; background: #fff; }
+        .q-text { font-weight: 600; font-size: 15px; margin-bottom: 10px; line-height: 1.5; }
+        .opt { padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; margin-bottom: 8px; cursor: pointer; font-size: 14.5px; transition: 0.15s; user-select: none; }
         .opt:hover { background: #f8fafc; border-color: #cbd5e1; }
         .opt.selected { background: #f0fdfa; border-color: #0f766e; color: #115e59; font-weight: 600; }
-        .opt:last-child { margin-bottom: 0; }
-        .btn-loa { border: none; background: transparent; filter: grayscale(100%); opacity: 0.2; padding: 0 4px; margin-left: 4px; cursor: pointer; font-size: 13px; vertical-align: middle; transition: 0.2s; }
-        .btn-loa:hover { opacity: 0.85; }
         .score-card { text-align: center; background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 12px; padding: 20px; margin-bottom: 18px; }
         .score-card h3 { margin: 0 0 6px; color: #15803d; font-size: 18px; }
         .score-big { font-size: 36px; font-weight: 800; color: #15803d; margin: 6px 0; }
         .note-box { background: #f0fdfa; border-left: 4px solid #0f766e; padding: 10px 12px; border-radius: 6px; font-size: 13.5px; color: #334155; margin-bottom: 16px; line-height: 1.45; }
+        .ans-correct-box { margin-top: 6px; padding: 6px 10px; background: #dcfce7; color: #166534; border-radius: 5px; font-size: 14px; }
         .footer-info { text-align: center; font-size: 12px; color: #64748b; padding: 12px 16px 18px; border-top: 1px solid #f1f5f9; }
-    
-       /* 1. Khung bọc ngoài: Bắt trúng mọi khung chứa iframe Google Drive */
-  div:has(> iframe[src*="drive"]) {
-    display: block !important;
-    width: 100% !important;
-    max-width: 520px !important;
-    height: 46px !important;
-    min-height: 46px !important;
-    max-height: 46px !important;
-    margin: 10px auto !important;
-    overflow: hidden !important;
-    position: relative !important;
-    background: #202124 !important;
-    border-radius: 10px !important;
-    box-sizing: border-box !important;
-  }
 
-  /* 2. Thanh phát nhạc trên máy tính */
-  iframe[src*="drive"] {
-    position: absolute !important;
-    top: 0 !important;
-    left: 0 !important;
-    width: 580px !important;
-    height: 200px !important;
-    border: none !important;
-    margin-top: -54px !important;
-    transform: scale(0.85) !important;
-    transform-origin: 0 32px !important;
-  }
+        /* Thanh nghe MP3 GitHub ngắn gọn, thanh mảnh, mờ nhẹ nằm cùng dòng với câu hỏi */
+        audio {
+            display: inline-block !important;
+            width: 230px !important;
+            max-width: 100% !important;
+            height: 26px !important;
+            opacity: 0.75;
+            vertical-align: middle !important;
+            margin: -2px 0 0 8px !important;
+            transition: opacity 0.2s;
+        }
+        audio:hover, audio:focus {
+            opacity: 1;
+        }
 
-  /* 3. Miếng che góc phải */
-  div:has(> iframe[src*="drive"])::after {
-    content: "" !important;
-    position: absolute !important;
-    top: 0 !important;
-    right: 0 !important;
-    width: 44px !important;
-    height: 100% !important;
-    background: #202124 !important;
-    z-index: 999 !important;
-  }
+        /* Chia 4 cột thẳng tắp cho câu hỏi chứa A. B. C. D. nằm ngang */
+        .grid-4-opts {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            align-items: center;
+        }
 
-  /* 4. RIÊNG CHO ĐIỆN THOẠI: Thu nhỏ trình đọc còn 72%, không làm hẹp ô tự luận */
-  @media (max-width: 600px) {
-    div:has(> iframe[src*="drive"]) {
-      max-width: 100% !important;
-      height: 40px !important;
-      min-height: 40px !important;
-      max-height: 40px !important;
-    }
-    iframe[src*="drive"] {
-      width: 460px !important;
-      margin-top: -58px !important;
-      transform: scale(0.72) !important;
-      transform-origin: 0 32px !important;
-    }
-    div:has(> iframe[src*="drive"])::after {
-      width: 36px !important;
-    }
-  }
-
-</style>
-
+        /* Tối ưu trên điện thoại màn hình nhỏ */
+        @media (max-width: 600px) {
+            .grid-4-opts {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            div:has(> iframe[src*="drive"]) {
+                max-width: 100% !important;
+                height: 66px !important;
+            }
+            iframe[src*="drive"] {
+                width: 125% !important;
+                margin-top: 20px !important;
+                transform: scale(0.78) !important;
+                transform-origin: 0 32px !important;
+            }
+        }
+    </style>
 </head>
 <body>
 
@@ -235,6 +211,127 @@
             .trim();
     }
 
+    // =========================================================================
+    // 2. QUẢN LÝ ÂM THANH SONG SONG (AI + MP3 GITHUB + GOOGLE DRIVE)
+    // =========================================================================
+    var speechTimeoutId = null;
+
+    function dungTatCaAudio() {
+        if (speechTimeoutId) clearTimeout(speechTimeoutId);
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+        }
+        // Dừng thẻ <audio> GitHub
+        var audios = document.querySelectorAll('audio');
+        for (var i = 0; i < audios.length; i++) {
+            audios[i].pause();
+            audios[i].currentTime = 0;
+        }
+        // Dừng iframe Google Drive cũ
+        var iframes = document.querySelectorAll('iframe[src*="drive"]');
+        for (var i = 0; i < iframes.length; i++) {
+            var currentSrc = iframes[i].src;
+            iframes[i].src = "";
+            iframes[i].src = currentSrc;
+        }
+    }
+
+    // Khi bấm phát một thẻ <audio> GitHub -> Tự tắt AI và các audio khác
+    document.addEventListener('play', function(e) {
+        if (e.target && e.target.tagName === 'AUDIO') {
+            if (speechTimeoutId) clearTimeout(speechTimeoutId);
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+
+            var audios = document.querySelectorAll('audio');
+            for (var i = 0; i < audios.length; i++) {
+                if (audios[i] !== e.target) {
+                    audios[i].pause();
+                }
+            }
+            var iframes = document.querySelectorAll('iframe[src*="drive"]');
+            for (var i = 0; i < iframes.length; i++) {
+                var currentSrc = iframes[i].src;
+                iframes[i].src = "";
+                iframes[i].src = currentSrc;
+            }
+        }
+    }, true);
+
+    // Tự động ngắt tiếng khi thoát Safari, chuyển tab hoặc khóa màn hình
+    document.addEventListener("visibilitychange", function() {
+        if (document.hidden) {
+            dungTatCaAudio();
+        }
+    });
+
+    window.addEventListener("pagehide", dungTatCaAudio);
+
+    // Đánh chặn lệnh đọc giọng AI để làm sạch khoảng trắng ảo & tách nhịp chuẩn A, B, C, D
+    if ('speechSynthesis' in window) {
+        var originalSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
+
+        window.speechSynthesis.speak = function(utterance) {
+            if (!utterance || !utterance.text) return;
+
+            // Dừng mọi âm thanh đang chạy trước khi AI đọc
+            dungTatCaAudio();
+
+            var rawText = String(utterance.text);
+
+            var formattedText = rawText
+                // Dọn sạch &nbsp; / &nbsp thiếu dấu ; và khoảng trắng ảo từ Word/Web
+                .replace(/&nbsp;?|&#160;?/gi, " ")
+                .replace(/[​-‍﻿⁠   -   　	
+]+/g, " ")
+                .replace(/\s{2,}/g, " ")
+                .trim()
+                // Thay thế chỗ trống điền từ (____) thành khoảng dừng nhẹ
+                .replace(/_{2,}/g, " ... ")
+                // Tách đáp án A, B, C, D kể cả khi dính chữ (Cigloo, Dschoolwork) hoặc dính dấu ;
+                .replace(/(^|[\s\;\,\.\!\?a-z0-9])([A-D])[\.\:\)]\s*/g, "$1 | Option $2: ")
+                .replace(/([a-z0-9])([A-D])(?=[a-z]{2,})/g, "$1 | Option $2: ")
+                // Tách số thứ tự dính chữ (1.Listen -> 1. Listen)
+                .replace(/(^|\s)(\d+[\.\:\)])([a-zA-Z])/g, "$1$2 $3")
+                // Thêm dấu cách sau dấu câu & tách dấu gạch chéo
+                .replace(/([,\;\?\!])([a-zA-Z])/g, "$1 $2")
+                .replace(/([a-z])\.([A-Z])/g, "$1. $2")
+                .replace(/([a-zA-Z])\/([a-zA-Z])/g, "$1, $2")
+                // Chốt dấu chấm kết thúc câu trước mỗi Option để AI ngắt nhịp
+                .replace(/([a-zA-Z0-9])\s*\|\s*Option/g, "$1. | Option");
+
+            var parts = formattedText.split("|").map(function(s) {
+                return s.replace(/^[\.\,\:\;\s]+/, "").trim();
+            }).filter(function(s) {
+                return s.length > 0;
+            });
+
+            if (parts.length <= 1) {
+                utterance.rate = utterance.rate || 0.9;
+                originalSpeak(utterance);
+                return;
+            }
+
+            var idx = 0;
+            function speakNext() {
+                if (idx >= parts.length) return;
+                var u = new SpeechSynthesisUtterance(parts[idx]);
+                u.lang = utterance.lang || "en-US";
+                u.rate = 0.88;
+                u.pitch = utterance.pitch || 1;
+                u.volume = utterance.volume || 1;
+
+                u.onend = function() {
+                    idx++;
+                    speechTimeoutId = setTimeout(speakNext, 600);
+                };
+                originalSpeak(u);
+            }
+
+            speakNext();
+        };
+    }
+    // =========================================================================
+
     window.onload = function() {
         loadStudentsFromSheet();
     };
@@ -320,6 +417,7 @@
         startBtn.disabled = true;
         startBtn.innerText = "⏳ Đang tải bài luyện tập...";
 
+        dungTatCaAudio();
         userChoices = {};
         clearInterval(timerId);
 
@@ -379,23 +477,17 @@
                         html += '<div class="sec-title">' + item.part + '</div>';
                     }
 
-                    // Kiểm tra cột Audio trên Google Sheets để hiển thị linh động
-                    var btnLoa = "";
-                    if (item.audio) {
-                        var audioVal = String(item.audio).trim();
-                        var upperTag = audioVal.toUpperCase();
-                        if (upperTag === "AI" || upperTag === "DOC" || upperTag === "PHATAM" || upperTag === "ABCD") {
-                            btnLoa = '<button type="button" class="btn-loa" data-idx="' + i + '" onclick="docCauHoiTheoIndex(this)" title="Nghe đọc câu hỏi">🔊</button>';
-                        } else {
-                            var audioUrl = chuyenLinkAudio(audioVal);
-                            html += '<div style="background:#f0fdfa; border:1px solid #99f6e4; padding:8px 12px; border-radius:8px; margin-bottom:10px;">' +
-                                      '<div style="font-size:13px; font-weight:600; color:#0f766e; margin-bottom:4px;">🎧 Bấm nút Play để nghe bài:</div>' +
-                                      '<audio controls preload="none" style="width:100%; height:36px;"><source src="' + audioUrl + '" type="audio/mpeg">Trình duyệt không hỗ trợ phát âm thanh.</audio>' +
-                                    '</div>';
-                        }
+                    // Tự động chia 4 cột thẳng tắp nếu câu hỏi là dạng 4 từ A. B. C. D. nằm ngang
+                    var qContent = item.q;
+                    var plainQ = qContent.replace(/<[^>]*>/g, '').replace(/&nbsp;?/gi, ' ').trim();
+                    if (/^A\.\s+.+\s+B\.\s+.+\s+C\.\s+.+\s+D\.\s+/i.test(plainQ) && qContent.indexOf('<audio') === -1 && qContent.indexOf('<iframe') === -1) {
+                        qContent = qContent.replace(/&nbsp;?/gi, ' ').replace(
+                            /(A\.\s*.*?)\s+(B\.\s*.*?)\s+(C\.\s*.*?)\s+(D\.\s*.*)/i,
+                            '<div class="grid-4-opts"><span>$1</span><span>$2</span><span>$3</span><span>$4</span></div>'
+                        );
                     }
 
-                    html += '<div class="q-box"><div class="q-text">' + item.q + btnLoa + '</div>';
+                    html += '<div class="q-box"><div class="q-text">' + qContent + '</div>';
 
                     if (item.type === "TN") {
                         for (var j = 0; j < item.opts.length; j++) {
@@ -434,6 +526,7 @@
     }
 
     function retryPractice() {
+        dungTatCaAudio();
         window.scrollTo({ top: 0, behavior: "smooth" });
         startTest();
     }
@@ -457,6 +550,7 @@
 
     function submitTest(isAuto) {
         clearInterval(timerId);
+        dungTatCaAudio();
         var btn = document.getElementById("submit-btn");
         btn.disabled = true;
         btn.innerText = "⏳ Đang chấm điểm & hiển thị đáp án...";
@@ -471,7 +565,7 @@
         for (var i = 0; i < DANH_SACH_CAU_HOI.length; i++) {
             var item = DANH_SACH_CAU_HOI[i];
             var sttCau = i + 1;
-            var qPoint = (item.point !== "" && item.point !== null && item.point !== undefined && !isNaN(parseFloat(item.point))) ? parseFloat(item.point) : 1.0;
+            var qPoint = parseFloat(item.point) || 1.0;
             maxTotalScore += qPoint;
 
             if (item.type === "TN") {
@@ -547,6 +641,7 @@
     }
 
     function showDoneScreen(payload) {
+        dungTatCaAudio();
         document.getElementById("login-screen").classList.add("hidden");
         document.getElementById("test-screen").classList.add("hidden");
         document.getElementById("done-screen").classList.remove("hidden");
@@ -604,135 +699,14 @@
                           '<div style="font-weight: 600; margin-bottom: 4px;">' + item.q + '</div>' +
                           '<div>Câu trả lời của em: <strong>' + fullAnsTL + '</strong> — ' + iconTL + '</div>';
                 if (sampleAnswers) {
-                    html += '<div style="color: #15803d; margin-top: 4px; font-weight: 500;">👉 Đáp án đúng: ' + sampleAnswers + '</div>';
+                    html += '<div style="color: #15803d; margin-top: 4px; font-weight: 500;">👉 Đáp án gợi ý: ' + sampleAnswers + '</div>';
                 }
                 html += '</div>';
             }
         }
+
         reviewBox.innerHTML = html;
-    }
-    var currentSpeechTimer = null;
-
-        var currentSpeechTimer = null;
-
-       if ('speechSynthesis' in window) {
-        window.speechSynthesis.getVoices();
-        window.speechSynthesis.onvoiceschanged = function() { window.speechSynthesis.getVoices(); };
-    }
-
-    function docCauHoiTheoIndex(btn) {
-        if (!('speechSynthesis' in window)) return;
-        var idx = parseInt(btn.getAttribute("data-idx"), 10);
-        var item = DANH_SACH_CAU_HOI[idx];
-        if (!item) return;
-
-        var CHO_TRUOC_KHI_DOC = 100;
-        var DIEM_DUNG_MS      = 400;
-
-        window.speechSynthesis.cancel();
-        if (currentSpeechTimer) {
-            clearTimeout(currentSpeechTimer);
-            currentSpeechTimer = null;
-        }
-
-        var allBtns = document.querySelectorAll(".btn-loa");
-        for (var b = 0; b < allBtns.length; b++) allBtns[b].style.opacity = "0.2";
-
-        var lamSach = function(str) {
-            var s = String(str || "")
-                .replace(/<[^>]*>/g, "")
-                .replace(/&nbsp;?/gi, " ")
-                .replace(/[\u00A0\u200B-\u200D\uFEFF\u00AD]/g, " ");
-            var d = document.createElement("div");
-            d.innerHTML = s;
-            return (d.textContent || d.innerText || "").replace(/\s+/g, " ").trim();
-        };
-
-        var words = new Array();
-        if (item.opts && item.opts.length > 0) {
-            for (var j = 0; j < item.opts.length; j++) {
-                var w = lamSach(item.opts[j]).replace(/^[A-D]\s*[\.\)]\s*/i, "").trim().toLowerCase();
-                if (w) words.push(w);
-            }
-        }
-
-        var qClean = lamSach(item.q).replace(/^\d+[\.\)]\s*/, "").trim();
-        var danhSachDoc = new Array();
-        var nhan = new Array("A", "B", "C", "D");
-
-        if (words.length > 0 && (qClean === "" || /\bA\s*[\.\)]/i.test(qClean))) {
-            for (var m = 0; m < words.length; m++) {
-                var prefix = nhan[m] ? (nhan[m] + ". ") : "";
-                danhSachDoc.push(prefix + words[m] + ".");
-            }
-        } else {
-            var cauThuong = qClean.replace(/(^|[\s\-–—]+)[AB]\s*:\s*/gi, ". ").replace(/[_…]+/g, ", ");
-            if (cauThuong) danhSachDoc.push(cauThuong);
-        }
-
-        if (danhSachDoc.length === 0) return;
-
-        var voices = window.speechSynthesis.getVoices();
-        var enVoice = null;
-        var uuTien = ["Aria", "Jenny", "Google US English", "Samantha", "Daniel", "Karen", "Moira", "Alex", "Zira"];
-
-        for (var u = 0; u < uuTien.length; u++) {
-            for (var v = 0; v < voices.length; v++) {
-                if ((voices[v].name || "").indexOf(uuTien[u]) !== -1) {
-                    enVoice = voices[v];
-                    break;
-                }
-            }
-            if (enVoice) break;
-        }
-
-        if (!enVoice) {
-            for (var k = 0; k < voices.length; k++) {
-                var lang = (voices[k].lang || "").toLowerCase();
-                if (lang === "en-us" || lang === "en_us" || lang.indexOf("en") === 0) {
-                    enVoice = voices[k];
-                    break;
-                }
-            }
-        }
-
-        btn.style.opacity = "1";
-        var step = 0;
-
-        function docTiep() {
-            if (step >= danhSachDoc.length) {
-                btn.style.opacity = "0.2";
-                return;
-            }
-            var msg = new SpeechSynthesisUtterance(danhSachDoc[step]);
-            msg.lang = "en-US";
-            msg.rate = 0.82;
-            msg.pitch = 1.1;
-            if (enVoice) msg.voice = enVoice;
-
-            msg.onend = function() {
-                step++;
-                if (step < danhSachDoc.length) {
-                    currentSpeechTimer = setTimeout(docTiep, DIEM_DUNG_MS);
-                } else {
-                    btn.style.opacity = "0.2";
-                }
-            };
-            msg.onerror = function() { btn.style.opacity = "0.2"; };
-
-            window.speechSynthesis.speak(msg);
-        }
-
-        currentSpeechTimer = setTimeout(docTiep, CHO_TRUOC_KHI_DOC);
-    }
-
-    function chuyenLinkAudio(url) {
-        if (!url) return "";
-        var match = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/id=([a-zA-Z0-9_-]+)/);
-        if (url.indexOf("drive.google.com") !== -1 && match && match[1]) {
-            return "https://drive.google.com/uc?export=download&id=" + match[1];
-        }
-        return url;
+        window.scrollTo({ top: 0, behavior: "smooth" });
     }
 </script>
 
