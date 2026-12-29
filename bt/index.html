@@ -281,8 +281,7 @@
             var formattedText = rawText
                 // Dọn sạch &nbsp; / &nbsp thiếu dấu ; và khoảng trắng ảo từ Word/Web
                 .replace(/&nbsp;?|&#160;?/gi, " ")
-                .replace(/[​-‍﻿⁠   -   　	
-]+/g, " ")
+                .replace(/[\u200B-\u200D\uFEFF\u2060\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000\t\r\n]+/g, " ")
                 .replace(/\s{2,}/g, " ")
                 .trim()
                 // Thay thế chỗ trống điền từ (____) thành khoảng dừng nhẹ
