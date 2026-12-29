@@ -244,7 +244,6 @@
             .trim();
     }
 
-    // Tự động tính đường dẫn gốc tới thư mục audio trên GitHub (dù đang ở /bt/, /kt/ hay gốc)
     function getGithubAudioUrl(fileName) {
         var cleanName = String(fileName || "").trim();
         if (/^https?:\/\//i.test(cleanName)) return cleanName;
@@ -252,7 +251,6 @@
         cleanName = cleanName.replace(/^(\.\.\/|\.\/|\/)?audio\//i, "");
 
         var path = window.location.pathname;
-        // Lùi ra ngoài thư mục /bt/ hoặc /kt/ để lấy thư mục gốc của repo
         var baseDir = path.replace(/\/(bt|kt)(\/[^\/]*)?$/i, "/");
         if (!baseDir.endsWith("/")) {
             baseDir = baseDir.substring(0, baseDir.lastIndexOf("/") + 1);
@@ -260,16 +258,13 @@
         return window.location.origin + baseDir + "audio/" + cleanName;
     }
 
-    // Tự động chuyển đổi nếu trong đề bài có viết từ khóa [mp3:ten_file.mp3] hoặc sửa lại src của thẻ <audio>
     function xuLyTheAudio(htmlStr) {
         if (!htmlStr) return "";
         var out = String(htmlStr);
-        // Hỗ trợ cú pháp ngắn gọn [mp3:G6_U5_Skills.mp3]
         out = out.replace(/\[mp3\s*:\s*([^\]]+)\]/gi, function(_, fname) {
             var fullUrl = getGithubAudioUrl(fname);
             return '<audio controls controlsList="nodownload" preload="metadata"><source src="' + fullUrl + '" type="audio/mpeg"></audio>';
         });
-        // Tự động chuẩn hóa đường dẫn cho thẻ <audio> có sẵn
         out = out.replace(/(<source[^>]+src=["'])([^"']+)(["'])/gi, function(_, p1, srcVal, p3) {
             if (srcVal.indexOf("audio/") !== -1 && !/^https?:\/\//i.test(srcVal)) {
                 return p1 + getGithubAudioUrl(srcVal) + p3;
@@ -359,13 +354,14 @@
                 .trim()
                 .replace(/_{2,}/g, " ... ")
                 .replace(/^\d+[\.\:\)]\s*/, "")
-                .replace(/(^|[\s\;\,\.\!\?a-z0-9])([A-D])[\.\:\)]\s*/g, "$1 | Option $2: ")
-                .replace(/([a-z0-9])([A-D])(?=[a-z]{2,})/g, "$1 | Option $2: ")
+                // Chỉ đọc "A. ...", "B. ...", "C. ...", "D. ..." (bỏ chữ Option)
+                .replace(/(^|[\s\;\,\.\!\?a-z0-9])([A-D])[\.\:\)]\s*/g, "$1 | $2. ")
+                .replace(/([a-z0-9])([A-D])(?=[a-z]{2,})/g, "$1 | $2. ")
                 .replace(/(^|\s)(\d+[\.\:\)])([a-zA-Z])/g, "$1$2 $3")
                 .replace(/([,\;\?\!])([a-zA-Z])/g, "$1 $2")
                 .replace(/([a-z])\.([A-Z])/g, "$1. $2")
                 .replace(/([a-zA-Z])\/([a-zA-Z])/g, "$1, $2")
-                .replace(/([a-zA-Z0-9])\s*\|\s*Option/g, "$1. | Option");
+                .replace(/([a-zA-Z0-9])\s*\|\s*([A-D]\.)/g, "$1. | $2");
 
             var parts = formattedText.split("|").map(function(s) {
                 return s.replace(/^[\.\,\:\;\s]+/, "").trim();
@@ -547,7 +543,6 @@
 
                     var qContent = xuLyTheAudio(item.q);
 
-                    // Nếu cột Audio trong Sheet có tên file mp3 GitHub hoặc chữ "ai"
                     if (item.audio) {
                         var audVal = String(item.audio).trim();
                         if (audVal.toLowerCase() === "ai" && qContent.indexOf("btn-ai-speak") === -1) {
@@ -559,7 +554,6 @@
                         }
                     }
 
-                    // Nằm chung 1 dòng, chia 4 cột thẳng tắp + gắn nút loa AI cuối dòng cho câu A. B. C. D.
                     var plainQ = qContent.replace(/<[^>]*>/g, '').replace(/&nbsp;?/gi, ' ').trim();
                     if (/^(?:\d+[\.\:\)]\s*)?A\.\s+.+\s+B\.\s+.+\s+C\.\s+.+\s+D\.\s+/i.test(plainQ) && qContent.indexOf('<audio') === -1 && qContent.indexOf('<iframe') === -1 && qContent.indexOf('btn-ai-speak') === -1) {
                         var safeText = plainQ.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
