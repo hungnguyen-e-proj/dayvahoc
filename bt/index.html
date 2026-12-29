@@ -25,28 +25,25 @@
         .btn-retry { background: #0284c7; color: #fff; margin-top: 12px; }
         .btn-retry:hover:not(:disabled) { background: #0369a1; }
         .btn:disabled { background: #94a3b8; cursor: not-allowed; }
-        #test-screen { padding-top: 64px; }
+        
         .top-bar { 
-            position: fixed; 
+            position: sticky; 
             top: 0; 
-            left: 50%; 
-            transform: translateX(-50%); 
             width: 100%; 
-            max-width: 760px; 
             display: flex; 
             justify-content: space-between; 
             align-items: center; 
             background: #f0fdfa; 
             padding: 10px 16px; 
-            border-radius: 0 0 12px 12px; 
-            z-index: 9999; 
+            border-radius: 10px; 
+            margin-bottom: 16px;
+            z-index: 999; 
             border: 1px solid #99f6e4; 
-            border-top: none;
-            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.15); 
+            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.12); 
         }
         .student-badge { font-weight: 700; color: #0f766e; font-size: 14px; }
         .timer-badge { font-weight: 700; color: #b91c1c; font-size: 15px; background: #fff; padding: 4px 10px; border-radius: 6px; border: 1px solid #fecaca; }
-        .sec-title { font-weight: 700; color: #115e59; background: #f8fafc; padding: 9px 12px; border-left: 4px solid #0f766e; border-radius: 4px; margin: 18px 0 12px; font-size: 15px; }
+        .sec-title { font-weight: 700; color: #115e59; background: #f8fafc; padding: 9px 12px; border-left: 4px solid #0f766e; border-radius: 4px; margin: 18px 0 12px; font-size: 15px; line-height: 1.5; }
         .q-box { border: 1px solid #e2e8f0; border-radius: 10px; padding: 14px; margin-bottom: 14px; background: #fff; }
         .q-text { font-weight: 600; font-size: 15px; margin-bottom: 10px; line-height: 1.5; }
         .opt { padding: 10px 12px; border: 1.5px solid #e2e8f0; border-radius: 8px; margin-bottom: 8px; cursor: pointer; font-size: 14.5px; transition: 0.15s; user-select: none; }
@@ -56,25 +53,24 @@
         .score-card h3 { margin: 0 0 6px; color: #15803d; font-size: 18px; }
         .score-big { font-size: 36px; font-weight: 800; color: #15803d; margin: 6px 0; }
         .note-box { background: #f0fdfa; border-left: 4px solid #0f766e; padding: 10px 12px; border-radius: 6px; font-size: 13.5px; color: #334155; margin-bottom: 16px; line-height: 1.45; }
-        .ans-correct-box { margin-top: 6px; padding: 6px 10px; background: #dcfce7; color: #166534; border-radius: 5px; font-size: 14px; }
         .footer-info { text-align: center; font-size: 12px; color: #64748b; padding: 12px 16px 18px; border-top: 1px solid #f1f5f9; }
 
-        /* Thanh nghe MP3 GitHub ngắn gọn, thanh mảnh, mờ nhẹ nằm cùng dòng với câu hỏi */
+        /* Thanh nghe MP3 GitHub gọn gàng, thanh mảnh, mờ nhẹ */
         audio {
             display: inline-block !important;
-            width: 230px !important;
+            width: 240px !important;
             max-width: 100% !important;
-            height: 26px !important;
-            opacity: 0.75;
+            height: 28px !important;
+            opacity: 0.85;
             vertical-align: middle !important;
-            margin: -2px 0 0 8px !important;
+            margin: 2px 0 2px 8px !important;
             transition: opacity 0.2s;
         }
         audio:hover, audio:focus {
             opacity: 1;
         }
 
-        /* Nằm chung 1 dòng không xuống dòng + chia 4 cột thẳng tắp + nút loa cạnh cuối dòng */
+        /* Bố cục 1 dòng: Số câu + 4 cột thẳng tắp + Nút loa AI */
         .inline-4-opts-row {
             display: flex;
             align-items: center;
@@ -107,6 +103,8 @@
             cursor: pointer;
             white-space: nowrap;
             flex-shrink: 0;
+            margin-left: 6px;
+            vertical-align: middle;
             transition: 0.15s;
         }
         .btn-ai-speak:hover {
@@ -114,7 +112,6 @@
             border-color: #0f766e;
         }
 
-        /* Tối ưu trên điện thoại màn hình nhỏ */
         @media (max-width: 600px) {
             .inline-4-opts-row {
                 flex-wrap: wrap;
@@ -199,9 +196,9 @@
     // 1. CẤU HÌNH HỆ THỐNG & DANH BẠ MÃ NGẮN GIÁO VIÊN
     // =========================================================================
     var GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxra-ZFzSlWCti-0UWkEQ96_zMAl2QkQzI_iOCPKvHCAN5sFbzniGgMmHH9mpXVr79q/exec";
-    var TEST_ID = "DE6";          // Mã đề dự phòng nếu link không truyền ?sheet=... hay ?de=...
-    var DEFAULT_MINUTES = 15;     // Thời gian dự phòng nếu cột L bỏ trống
-    var GRADE_PREFIX = "";        // Để trống "" để tự động lọc theo ?khoi= hoặc ?lop=
+    var TEST_ID = "DE6";
+    var DEFAULT_MINUTES = 15;
+    var GRADE_PREFIX = "";
 
     var DANH_BA_GV = {
         "toan":     "1KnqjcAhVlV7FM5WSkOzXIoDdvgbvn1dRUTUZZxCm6v8",
@@ -247,6 +244,41 @@
             .trim();
     }
 
+    // Tự động tính đường dẫn gốc tới thư mục audio trên GitHub (dù đang ở /bt/, /kt/ hay gốc)
+    function getGithubAudioUrl(fileName) {
+        var cleanName = String(fileName || "").trim();
+        if (/^https?:\/\//i.test(cleanName)) return cleanName;
+        if (!/\.mp3$/i.test(cleanName)) cleanName += ".mp3";
+        cleanName = cleanName.replace(/^(\.\.\/|\.\/|\/)?audio\//i, "");
+
+        var path = window.location.pathname;
+        // Lùi ra ngoài thư mục /bt/ hoặc /kt/ để lấy thư mục gốc của repo
+        var baseDir = path.replace(/\/(bt|kt)(\/[^\/]*)?$/i, "/");
+        if (!baseDir.endsWith("/")) {
+            baseDir = baseDir.substring(0, baseDir.lastIndexOf("/") + 1);
+        }
+        return window.location.origin + baseDir + "audio/" + cleanName;
+    }
+
+    // Tự động chuyển đổi nếu trong đề bài có viết từ khóa [mp3:ten_file.mp3] hoặc sửa lại src của thẻ <audio>
+    function xuLyTheAudio(htmlStr) {
+        if (!htmlStr) return "";
+        var out = String(htmlStr);
+        // Hỗ trợ cú pháp ngắn gọn [mp3:G6_U5_Skills.mp3]
+        out = out.replace(/\[mp3\s*:\s*([^\]]+)\]/gi, function(_, fname) {
+            var fullUrl = getGithubAudioUrl(fname);
+            return '<audio controls controlsList="nodownload" preload="metadata"><source src="' + fullUrl + '" type="audio/mpeg"></audio>';
+        });
+        // Tự động chuẩn hóa đường dẫn cho thẻ <audio> có sẵn
+        out = out.replace(/(<source[^>]+src=["'])([^"']+)(["'])/gi, function(_, p1, srcVal, p3) {
+            if (srcVal.indexOf("audio/") !== -1 && !/^https?:\/\//i.test(srcVal)) {
+                return p1 + getGithubAudioUrl(srcVal) + p3;
+            }
+            return p1 + srcVal + p3;
+        });
+        return out;
+    }
+
     // =========================================================================
     // 2. QUẢN LÝ ÂM THANH SONG SONG (AI + MP3 GITHUB + GOOGLE DRIVE)
     // =========================================================================
@@ -270,7 +302,6 @@
         }
     }
 
-    // Hàm gọi đọc AI trực tiếp từ nút loa bên cạnh câu hỏi
     function docAiTuNut(btn) {
         if (!('speechSynthesis' in window)) {
             alert("Trình duyệt của em chưa hỗ trợ đọc giọng AI.");
@@ -327,7 +358,6 @@
                 .replace(/\s{2,}/g, " ")
                 .trim()
                 .replace(/_{2,}/g, " ... ")
-                // Bỏ số thứ tự câu ở đầu (vd "1. ") để AI đọc thẳng vào A, B, C, D
                 .replace(/^\d+[\.\:\)]\s*/, "")
                 .replace(/(^|[\s\;\,\.\!\?a-z0-9])([A-D])[\.\:\)]\s*/g, "$1 | Option $2: ")
                 .replace(/([a-z0-9])([A-D])(?=[a-z]{2,})/g, "$1 | Option $2: ")
@@ -512,13 +542,26 @@
                 for (var i = 0; i < DANH_SACH_CAU_HOI.length; i++) {
                     var item = DANH_SACH_CAU_HOI[i];
                     if (item.part) {
-                        html += '<div class="sec-title">' + item.part + '</div>';
+                        html += '<div class="sec-title">' + xuLyTheAudio(item.part) + '</div>';
                     }
 
-                    // Nằm chung 1 dòng (không xuống dòng sau số 1.), chia 4 cột thẳng tắp + gắn nút loa AI cuối dòng
-                    var qContent = item.q;
+                    var qContent = xuLyTheAudio(item.q);
+
+                    // Nếu cột Audio trong Sheet có tên file mp3 GitHub hoặc chữ "ai"
+                    if (item.audio) {
+                        var audVal = String(item.audio).trim();
+                        if (audVal.toLowerCase() === "ai" && qContent.indexOf("btn-ai-speak") === -1) {
+                            var plainForAi = qContent.replace(/<[^>]*>/g, '').replace(/&nbsp;?/gi, ' ').trim();
+                            var safeAi = plainForAi.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                            qContent += ' <button type="button" class="btn-ai-speak" data-speak="' + safeAi + '" onclick="docAiTuNut(this)">🔊 Nghe</button>';
+                        } else if (/\.mp3$/i.test(audVal) && qContent.indexOf("<audio") === -1) {
+                            qContent += ' <audio controls controlsList="nodownload" preload="metadata"><source src="' + getGithubAudioUrl(audVal) + '" type="audio/mpeg"></audio>';
+                        }
+                    }
+
+                    // Nằm chung 1 dòng, chia 4 cột thẳng tắp + gắn nút loa AI cuối dòng cho câu A. B. C. D.
                     var plainQ = qContent.replace(/<[^>]*>/g, '').replace(/&nbsp;?/gi, ' ').trim();
-                    if (/^(?:\d+[\.\:\)]\s*)?A\.\s+.+\s+B\.\s+.+\s+C\.\s+.+\s+D\.\s+/i.test(plainQ) && qContent.indexOf('<audio') === -1 && qContent.indexOf('<iframe') === -1) {
+                    if (/^(?:\d+[\.\:\)]\s*)?A\.\s+.+\s+B\.\s+.+\s+C\.\s+.+\s+D\.\s+/i.test(plainQ) && qContent.indexOf('<audio') === -1 && qContent.indexOf('<iframe') === -1 && qContent.indexOf('btn-ai-speak') === -1) {
                         var safeText = plainQ.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
                         var cleanHtmlQ = qContent.replace(/&nbsp;?/gi, ' ').trim();
                         qContent = cleanHtmlQ.replace(
@@ -703,7 +746,7 @@
         for (var i = 0; i < qList.length; i++) {
             var item = qList[i];
             if (item.part) {
-                html += '<div style="font-weight:bold; color:#115e59; margin-top:14px; margin-bottom:6px;">' + item.part + '</div>';
+                html += '<div style="font-weight:bold; color:#115e59; margin-top:14px; margin-bottom:6px;">' + xuLyTheAudio(item.part) + '</div>';
             }
 
             if (item.type === "TN") {
@@ -717,7 +760,7 @@
                 var icon = isCorrect ? "✅ Đúng (+" + item.point + "đ)" : "❌ Chưa đúng (0đ)";
 
                 html += '<div style="background:' + bg + '; border-left: 4px solid ' + border + '; padding: 10px 12px; border-radius: 6px; margin-bottom: 10px;">' +
-                          '<div style="font-weight: 600; margin-bottom: 4px;">' + item.q + '</div>' +
+                          '<div style="font-weight: 600; margin-bottom: 4px;">' + xuLyTheAudio(item.q) + '</div>' +
                           '<div>Câu trả lời của em: <strong>' + chosenText + '</strong> — ' + icon + '</div>' +
                           '<div style="color: #15803d; margin-top: 4px; font-weight: 500;">👉 Đáp án đúng: ' + correctText + '</div>' +
                         '</div>';
@@ -740,7 +783,7 @@
                 }).join(" hoặc ");
 
                 html += '<div style="background:' + bgTL + '; border-left: 4px solid ' + borderTL + '; padding: 10px 12px; border-radius: 6px; margin-bottom: 10px;">' +
-                          '<div style="font-weight: 600; margin-bottom: 4px;">' + item.q + '</div>' +
+                          '<div style="font-weight: 600; margin-bottom: 4px;">' + xuLyTheAudio(item.q) + '</div>' +
                           '<div>Câu trả lời của em: <strong>' + fullAnsTL + '</strong> — ' + iconTL + '</div>';
                 if (sampleAnswers) {
                     html += '<div style="color: #15803d; margin-top: 4px; font-weight: 500;">👉 Đáp án gợi ý: ' + sampleAnswers + '</div>';
