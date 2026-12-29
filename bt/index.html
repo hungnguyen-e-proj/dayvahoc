@@ -74,18 +74,54 @@
             opacity: 1;
         }
 
-        /* Chia 4 cột thẳng tắp cho câu hỏi chứa A. B. C. D. nằm ngang */
+        /* Nằm chung 1 dòng không xuống dòng + chia 4 cột thẳng tắp + nút loa cạnh cuối dòng */
+        .inline-4-opts-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: nowrap;
+        }
+        .q-num-inline {
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
         .grid-4-opts {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
             gap: 8px;
             align-items: center;
+            flex: 1;
+        }
+        .btn-ai-speak {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            background: #f0fdfa;
+            color: #0f766e;
+            border: 1px solid #99f6e4;
+            border-radius: 6px;
+            padding: 3px 9px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+            transition: 0.15s;
+        }
+        .btn-ai-speak:hover {
+            background: #ccfbf1;
+            border-color: #0f766e;
         }
 
         /* Tối ưu trên điện thoại màn hình nhỏ */
         @media (max-width: 600px) {
+            .inline-4-opts-row {
+                flex-wrap: wrap;
+            }
             .grid-4-opts {
                 grid-template-columns: repeat(2, 1fr);
+                min-width: 200px;
             }
             div:has(> iframe[src*="drive"]) {
                 max-width: 100% !important;
@@ -221,13 +257,11 @@
         if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
         }
-        // Dừng thẻ <audio> GitHub
         var audios = document.querySelectorAll('audio');
         for (var i = 0; i < audios.length; i++) {
             audios[i].pause();
             audios[i].currentTime = 0;
         }
-        // Dừng iframe Google Drive cũ
         var iframes = document.querySelectorAll('iframe[src*="drive"]');
         for (var i = 0; i < iframes.length; i++) {
             var currentSrc = iframes[i].src;
@@ -236,7 +270,19 @@
         }
     }
 
-    // Khi bấm phát một thẻ <audio> GitHub -> Tự tắt AI và các audio khác
+    // Hàm gọi đọc AI trực tiếp từ nút loa bên cạnh câu hỏi
+    function docAiTuNut(btn) {
+        if (!('speechSynthesis' in window)) {
+            alert("Trình duyệt của em chưa hỗ trợ đọc giọng AI.");
+            return;
+        }
+        var textToRead = btn.getAttribute("data-speak") || "";
+        if (!textToRead) return;
+        var u = new SpeechSynthesisUtterance(textToRead);
+        u.lang = "en-US";
+        window.speechSynthesis.speak(u);
+    }
+
     document.addEventListener('play', function(e) {
         if (e.target && e.target.tagName === 'AUDIO') {
             if (speechTimeoutId) clearTimeout(speechTimeoutId);
@@ -257,7 +303,6 @@
         }
     }, true);
 
-    // Tự động ngắt tiếng khi thoát Safari, chuyển tab hoặc khóa màn hình
     document.addEventListener("visibilitychange", function() {
         if (document.hidden) {
             dungTatCaAudio();
@@ -266,36 +311,30 @@
 
     window.addEventListener("pagehide", dungTatCaAudio);
 
-    // Đánh chặn lệnh đọc giọng AI để làm sạch khoảng trắng ảo & tách nhịp chuẩn A, B, C, D
     if ('speechSynthesis' in window) {
         var originalSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
 
         window.speechSynthesis.speak = function(utterance) {
             if (!utterance || !utterance.text) return;
 
-            // Dừng mọi âm thanh đang chạy trước khi AI đọc
             dungTatCaAudio();
 
             var rawText = String(utterance.text);
 
             var formattedText = rawText
-                // Dọn sạch &nbsp; / &nbsp thiếu dấu ; và khoảng trắng ảo từ Word/Web
                 .replace(/&nbsp;?|&#160;?/gi, " ")
                 .replace(/[\u200B-\u200D\uFEFF\u2060\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000\t\r\n]+/g, " ")
                 .replace(/\s{2,}/g, " ")
                 .trim()
-                // Thay thế chỗ trống điền từ (____) thành khoảng dừng nhẹ
                 .replace(/_{2,}/g, " ... ")
-                // Tách đáp án A, B, C, D kể cả khi dính chữ (Cigloo, Dschoolwork) hoặc dính dấu ;
+                // Bỏ số thứ tự câu ở đầu (vd "1. ") để AI đọc thẳng vào A, B, C, D
+                .replace(/^\d+[\.\:\)]\s*/, "")
                 .replace(/(^|[\s\;\,\.\!\?a-z0-9])([A-D])[\.\:\)]\s*/g, "$1 | Option $2: ")
                 .replace(/([a-z0-9])([A-D])(?=[a-z]{2,})/g, "$1 | Option $2: ")
-                // Tách số thứ tự dính chữ (1.Listen -> 1. Listen)
                 .replace(/(^|\s)(\d+[\.\:\)])([a-zA-Z])/g, "$1$2 $3")
-                // Thêm dấu cách sau dấu câu & tách dấu gạch chéo
                 .replace(/([,\;\?\!])([a-zA-Z])/g, "$1 $2")
                 .replace(/([a-z])\.([A-Z])/g, "$1. $2")
                 .replace(/([a-zA-Z])\/([a-zA-Z])/g, "$1, $2")
-                // Chốt dấu chấm kết thúc câu trước mỗi Option để AI ngắt nhịp
                 .replace(/([a-zA-Z0-9])\s*\|\s*Option/g, "$1. | Option");
 
             var parts = formattedText.split("|").map(function(s) {
@@ -476,13 +515,19 @@
                         html += '<div class="sec-title">' + item.part + '</div>';
                     }
 
-                    // Tự động chia 4 cột thẳng tắp nếu câu hỏi là dạng 4 từ A. B. C. D. nằm ngang (có hoặc không có số thứ tự đầu dòng)
+                    // Nằm chung 1 dòng (không xuống dòng sau số 1.), chia 4 cột thẳng tắp + gắn nút loa AI cuối dòng
                     var qContent = item.q;
                     var plainQ = qContent.replace(/<[^>]*>/g, '').replace(/&nbsp;?/gi, ' ').trim();
-                    if (/^(?:\d+[\.\:\)]\s*)?A\.\s+.+\s+B\.\s+.+\s+C\.\s+.+\s+D\.\s+/i.test(plainQ) && qContent.indexOf('<audio') === -1 && qContent.indexOf('<iframe') === -1 && qContent.indexOf('onclick') === -1) {
-                        qContent = qContent.replace(/&nbsp;?/gi, ' ').replace(
+                    if (/^(?:\d+[\.\:\)]\s*)?A\.\s+.+\s+B\.\s+.+\s+C\.\s+.+\s+D\.\s+/i.test(plainQ) && qContent.indexOf('<audio') === -1 && qContent.indexOf('<iframe') === -1) {
+                        var safeText = plainQ.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                        var cleanHtmlQ = qContent.replace(/&nbsp;?/gi, ' ').trim();
+                        qContent = cleanHtmlQ.replace(
                             /^((?:\d+[\.\:\)]\s*)?)(A\.\s*.*?)\s+(B\.\s*.*?)\s+(C\.\s*.*?)\s+(D\.\s*.*)/i,
-                            '$1<div class="grid-4-opts" style="margin-top:6px;"><span>$2</span><span>$3</span><span>$4</span><span>$5</span></div>'
+                            '<div class="inline-4-opts-row">' +
+                                '<span class="q-num-inline">$1</span>' +
+                                '<div class="grid-4-opts"><span>$2</span><span>$3</span><span>$4</span><span>$5</span></div>' +
+                                '<button type="button" class="btn-ai-speak" data-speak="' + safeText + '" onclick="docAiTuNut(this)" title="Nghe phát âm AI">🔊 Nghe</button>' +
+                            '</div>'
                         );
                     }
 
