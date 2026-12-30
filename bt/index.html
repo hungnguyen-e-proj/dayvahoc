@@ -79,7 +79,7 @@
 </div>
 
 <script>
-    var SCRIPT_API = "https://google.com";
+    var SCRIPT_API = "https://script.google.com/macros/s/AKfycbxra-ZFzSlWCti-0UWkEQ96_zMAl2QkQzI_iOCPKvHCAN5sFbzniGgMmHH9mpXVr79q/exec";
     var SHEET_MAP = {
         "toan": "1KnqjcAhVlV7FM5WSkOzXIoDdvgbvn1dRUTUZZxCm6v8",
         "van": "1tVTL985kRjDcLaUdORjUvwWHuTcI7ytmIOGF7sn1CpE",
@@ -153,9 +153,15 @@
             .catch(function() { browserSpeak(clean); });
     }
 
-    function parseMp3Tags(str) {
+        function parseMp3Tags(str) {
         return String(str || "").replace(/\[mp3:\s*([^\]]+)\]/gi, function(m, fn) {
             var file = fn.trim();
+            if (!/\.mp3$/i.test(file)) file += ".mp3";
+            var fullUrl = "https://" + "hungnguyen-e-proj.github.io/dayvahoc/bt/audio/" + file;
+            return '<audio controls controlsList="nodownload" preload="metadata"><source src="' + fullUrl + '" type="audio/mpeg"></audio>';
+        });
+    }
+
 <script>
     var SCRIPT_API = "https://google.com";
     var SHEET_MAP = {
