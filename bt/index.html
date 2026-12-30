@@ -282,14 +282,39 @@
 
     window.addEventListener("pagehide", dungTatCaAudio);
 
-    function chuyenCuPhapMp3(text) {
-        return String(text || "").replace(/\[mp3:\s*([^\]]+)\]/gi, function(match, fileName) {
+        function chuyenCuPhapMp3(text) {
+        var res = String(text || "");
+        
+        // 1. Chuyển cú pháp [mp3: ten_file.mp3] thành thanh phát nhạc MP3
+        res = res.replace(/\[mp3:\s*([^\]]+)\]/gi, function(match, fileName) {
             var clean = fileName.trim();
             if (!/\.mp3$/i.test(clean)) clean += ".mp3";
             var fullUrl = "https://" + "hungnguyen-e-proj.github.io/dayvahoc/audio/" + clean;
             return '<audio controls controlsList="nodownload" preload="metadata" style="display:inline-block; width:230px; height:26px; opacity:0.8; vertical-align:middle; margin-left:8px;"><source src="' + fullUrl + '" type="audio/mpeg"></audio>';
         });
+
+        // 2. Chuyển cú pháp [ai: nội dung cần đọc] thành nút loa AI
+        res = res.replace(/\[ai:\s*([^\]]+)\]/gi, function(match, noiDungDoc) {
+            var cleanText = noiDungDoc.trim().replace(/"/g, '&quot;').replace(/'/g, "\\'");
+            return '<button type="button" class="btn-ai-speak" onclick="docAI(\'' + cleanText + '\')">🔊 Nghe AI</button>';
+        });
+
+        // 3. Nếu chỉ gõ [ai] đứng một mình -> AI sẽ tự đọc toàn bộ nội dung của câu hỏi đó
+        if (/\[ai\]/i.test(res)) {
+            var textToRead = res.replace(/\[ai\]/gi, '')
+                                .replace(/<[^>]*>/g, ' ')
+                                .replace(/&nbsp;?/gi, ' ')
+                                .replace(/^\s*\d+[\.\:\)]\s*/, '') // Bỏ số thứ tự câu (1., 2.)
+                                .replace(/\s+/g, ' ')
+                                .trim()
+                                .replace(/"/g, '&quot;')
+                                .replace(/'/g, "\\'");
+            res = res.replace(/\[ai\]/gi, '<button type="button" class="btn-ai-speak" onclick="docAI(\'' + textToRead + '\')">🔊 Nghe AI</button>');
+        }
+
+        return res;
     }
+
     // Hàm tự động tìm và ép buộc giọng đọc Tiếng Anh chuẩn trên điện thoại/TV
     function layGiongTiengAnh() {
         var voices = window.speechSynthesis.getVoices();
