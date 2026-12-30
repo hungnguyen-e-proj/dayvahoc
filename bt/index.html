@@ -290,12 +290,38 @@
             return '<audio controls controlsList="nodownload" preload="metadata" style="display:inline-block; width:230px; height:26px; opacity:0.8; vertical-align:middle; margin-left:8px;"><source src="' + fullUrl + '" type="audio/mpeg"></audio>';
         });
     }
+    // Hàm tự động tìm và ép buộc giọng đọc Tiếng Anh chuẩn trên điện thoại/TV
+    function layGiongTiengAnh() {
+        var voices = window.speechSynthesis.getVoices();
+        if (!voices || voices.length === 0) return null;
+        
+        // Ưu tiên tìm giọng tiếng Anh Mỹ (en-US) hoặc Anh Anh (en-GB)
+        var voiceEn = voices.find(function(v) { 
+            return v.lang.toLowerCase().includes('en-us') || v.lang.toLowerCase().includes('en_us'); 
+        });
+        if (!voiceEn) {
+            voiceEn = voices.find(function(v) { 
+                return v.lang.toLowerCase().startsWith('en'); 
+            });
+        }
+        return voiceEn;
+    }
+
+    // Kích hoạt tải danh sách giọng đọc ngay khi mở web (bắt buộc cho Android/iOS)
+    if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+        window.speechSynthesis.onvoiceschanged = function() {
+            window.speechSynthesis.getVoices();
+        };
+    }
 
     function docAI(text) {
         if (!('speechSynthesis' in window)) return;
         var u = new SpeechSynthesisUtterance(text);
         u.lang = "en-US";
         u.rate = 0.92;
+        var giongAnh = layGiongTiengAnh();
+        if (giongAnh) u.voice = giongAnh; // Ép cứng giọng tiếng Anh
         window.speechSynthesis.speak(u);
     }
 
@@ -312,12 +338,14 @@
 
         window.speechSynthesis.speak = function(utterance) {
             if (!utterance || !utterance.text) return;
-            dungTatCaAudio();
+            if (typeof dungTatCaAudio === 'function') dungTatCaAudio();
+
+            var giongAnh = layGiongTiengAnh(); // Lấy giọng tiếng Anh hệ thống
 
             var rawText = String(utterance.text);
 
             var formattedText = rawText
-                .replace(/&nbsp;?|&#160;?/gi, " ")
+                .replace(/&nbsp;?| ?/gi, " ")
                 .replace(/[\u200B-\u200D\uFEFF\u2060\u00A0\t\r\n]+/g, " ")
                 .replace(/\s{2,}/g, " ")
                 .trim()
@@ -332,7 +360,9 @@
             });
 
             if (parts.length <= 1) {
+                utterance.lang = "en-US";
                 utterance.rate = CAU_HINH_DOC_AI.tocDoDoc;
+                if (giongAnh) utterance.voice = giongAnh; // Ép giọng Anh
                 originalSpeak(utterance);
                 return;
             }
@@ -347,7 +377,8 @@
                 }
 
                 var u = new SpeechSynthesisUtterance(currentPart);
-                u.lang = utterance.lang || "en-US";
+                u.lang = "en-US";
+                if (giongAnh) u.voice = giongAnh; // Ép giọng Anh cho từng câu A, B, C, D
                 u.rate = CAU_HINH_DOC_AI.tocDoDoc;
                 u.pitch = 1;
                 u.volume = 1;
@@ -368,7 +399,7 @@
 
             speakNext();
         };
-    }
+    } 
 
     // =========================================================================
 
@@ -528,8 +559,24 @@
                             /^((?:\d+[\.\:\)]\s*)?)(A\.\s*.*?)\s+(B\.\s*.*?)\s+(C\.\s*.*?)\s+(D\.\s*.*)/i,
                             function(m, numPart, optA, optB, optC, optD) {
                                 var numHtml = numPart ? '<span class="inline-q-num">' + numPart.trim() + '</span>' : '';
-                                var btnHtml = hasExistingSpeaker ? '' : '<button type="button" class="btn-ai-speak" onclick="docAI(\'' + textToRead + '\')">🔊 Nghe</button>';
-                                return '<div class="inline-q-row">' + numHtml + '<div class="grid-4-opts"><span>' + optA + '</span><span>' + optB + '</span><span>' + optC + '</span><span>' + optD + '</span></div>' + btnHtml + '</div>';
+                                var numHtml = numPart ? '<span class="inline-q-num">' + numPart.trim() + '</span>' : '';
+
+// Kiểm tra xem cột Audio có thực sự chứa dữ liệu hợp lệ hay không
+var coDuLieuAudio = false;
+if (typeof audioVal !== 'undefined' && audioVal !== null) {
+    var cleanAudio = String(audioVal).trim();
+    if (cleanAudio !== '' && cleanAudio !== 'undefined' && cleanAudio !== 'null') {
+        coDuLieuAudio = true;
+    }
+}
+
+// Chỉ tạo nút loa khi có dữ liệu Audio hợp lệ VÀ chưa có loa sẵn
+var btnHtml = (coDuLieuAudio && !hasExistingSpeaker) 
+    ? '<button type="button" class="btn-ai-speak" onclick="docAI(\'' + textToRead + '\')">🔊 Nghe</button>' 
+    : '';
+
+return '<div class="inline-q-row">' + numHtml + '<div class="grid-4-opts"><span>' + optA + '</span><span>' + optB + '</span><span>' + optC + '</span><span>' + optD + '</span></div>' + btnHtml + '</div>';
+
                             }
                         );
                     }
