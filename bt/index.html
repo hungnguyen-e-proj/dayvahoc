@@ -548,7 +548,7 @@
                         html += '<div class="sec-title">' + chuyenCuPhapMp3(item.part) + '</div>';
                     }
 
-                    var qContent = chuyenCuPhapMp3(item.q);
+                    var qContent = chuyenCuPhapMp3(item.q,item.audio);
                     var plainQ = qContent.replace(/<[^>]*>/g, '').replace(/&nbsp;?/gi, ' ').trim();
 
                     if (/^(?:\d+[\.\:\)]\s*)?A\.\s+.+\s+B\.\s+.+\s+C\.\s+.+\s+D\.\s+/i.test(plainQ) && qContent.indexOf('<audio') === -1 && qContent.indexOf('<iframe') === -1) {
