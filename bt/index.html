@@ -236,10 +236,57 @@
             .trim();
     }
 
-        // =========================================================================
+    // =========================================================================
     // QUẢN LÝ ÂM THANH SONG SONG (AI + MP3 GITHUB + GOOGLE DRIVE)
     // =========================================================================
     var speechTimeoutId = null;
+    var giongTiengAnhChuan = null;
+    var daKiemTraGiongAnh = false;
+
+    function timGiongTiengAnhChuan() {
+        if (!('speechSynthesis' in window)) return null;
+        var voices = window.speechSynthesis.getVoices() || [];
+        if (voices.length === 0) return null;
+
+        daKiemTraGiongAnh = true;
+
+        var giongHopLe = voices.filter(function(v) {
+            var lang = String(v.lang || "").toLowerCase();
+            var name = String(v.name || "").toLowerCase();
+            if (lang.indexOf("vi") === 0 || name.indexOf("vietnam") !== -1 || name.indexOf("tiếng việt") !== -1) {
+                return false;
+            }
+            return lang.indexOf("en") === 0;
+        });
+
+        if (giongHopLe.length === 0) {
+            giongTiengAnhChuan = null;
+            return null;
+        }
+
+        var uuTien = ["en-us", "en_us", "en-gb", "en_gb", "en-au", "en_au"];
+        for (var i = 0; i < uuTien.length; i++) {
+            var timThay = giongHopLe.find(function(v) {
+                return String(v.lang || "").toLowerCase().indexOf(uuTien[i]) === 0;
+            });
+            if (timThay) {
+                giongTiengAnhChuan = timThay;
+                return timThay;
+            }
+        }
+
+        giongTiengAnhChuan = giongHopLe[0];
+        return giongTiengAnhChuan;
+    }
+
+    if ('speechSynthesis' in window) {
+        timGiongTiengAnhChuan();
+        if (typeof window.speechSynthesis.onvoiceschanged !== "undefined") {
+            window.speechSynthesis.onvoiceschanged = function() {
+                timGiongTiengAnhChuan();
+            };
+        }
+    }
 
     function dungTatCaAudio() {
         if (speechTimeoutId) clearTimeout(speechTimeoutId);
@@ -291,83 +338,129 @@
         });
     }
 
-    function docAI(text) {
-        if (!('speechSynthesis' in window)) return;
-        var u = new SpeechSynthesisUtterance(text);
-        u.lang = "en-US";
-        u.rate = 0.92;
-        window.speechSynthesis.speak(u);
-    }
-
     var CAU_HINH_DOC_AI = {
         tocDoDoc: 0.90,
-        sauCauHoi: 450,
-        sauA: 400,
-        sauB: 400,
-        sauC: 450
+        sauCauHoi: 150,
+        sauA: 200,
+        sauB: 200,
+        sauC: 250
     };
 
-    if ('speechSynthesis' in window) {
-        var originalSpeak = window.speechSynthesis.speak.bind(window.speechSynthesis);
+    function docAITheoCotAudio(text) {
+        if (!('speechSynthesis' in window) || !text) return;
+        dungTatCaAudio();
 
-        window.speechSynthesis.speak = function(utterance) {
-            if (!utterance || !utterance.text) return;
-            dungTatCaAudio();
+        var voiceEn = timGiongTiengAnhChuan();
+        if (daKiemTraGiongAnh && !voiceEn) {
+            alert("Thiết bị của em chưa cài đặt giọng đọc tiếng Anh (chỉ có giọng Tiếng Việt) nên hệ thống không bật giọng đọc tự động để tránh đọc sai phát âm.");
+            return;
+        }
 
-            var rawText = String(utterance.text);
+        var formattedText = String(text)
+            .replace(/&nbsp;?| ?/gi, " ")
+            .replace(/[\u200B-\u200D\uFEFF\u2060\u00A0\t\r\n]+/g, " ")
+            .replace(/\s{2,}/g, " ")
+            .trim()
+            .replace(/_{2,}/g, " ... ")
+            .replace(/(^|[\s\;\,\.\!\?a-z0-9])([A-D])[\.\:\)]\s*/g, "$1 | $2, ")
+            .replace(/([a-z0-9])([A-D])(?=[a-z]{2,})/g, "$1 | $2, ");
 
-            var formattedText = rawText
-                .replace(/&nbsp;?|&#160;?/gi, " ")
-                .replace(/[\u200B-\u200D\uFEFF\u2060\u00A0\t\r\n]+/g, " ")
-                .replace(/\s{2,}/g, " ")
-                .trim()
-                .replace(/_{2,}/g, " ... ")
-                .replace(/(^|[\s\;\,\.\!\?a-z0-9])([A-D])[\.\:\)]\s*/g, "$1 | $2, ")
-                .replace(/([a-z0-9])([A-D])(?=[a-z]{2,})/g, "$1 | $2, ");
+        var parts = formattedText.split("|").map(function(s) {
+            return s.replace(/^[\.\,\:\;\s]+/, "").trim();
+        }).filter(function(s) {
+            return s.length > 0;
+        });
 
-            var parts = formattedText.split("|").map(function(s) {
-                return s.replace(/^[\.\,\:\;\s]+/, "").trim();
-            }).filter(function(s) {
-                return s.length > 0;
-            });
+        if (parts.length === 0) return;
 
-            if (parts.length <= 1) {
-                utterance.rate = CAU_HINH_DOC_AI.tocDoDoc;
-                originalSpeak(utterance);
-                return;
+        var idx = 0;
+        function speakNext() {
+            if (idx >= parts.length) return;
+            var currentPart = parts[idx];
+
+            if (!/[\.\?\!]$/.test(currentPart)) {
+                currentPart += ".";
             }
 
-            var idx = 0;
-            function speakNext() {
-                if (idx >= parts.length) return;
-                var currentPart = parts[idx];
+            var u = new SpeechSynthesisUtterance(currentPart);
+            if (voiceEn) {
+                u.voice = voiceEn;
+                u.lang = voiceEn.lang || "en-US";
+            } else {
+                u.lang = "en-US";
+            }
+            u.rate = CAU_HINH_DOC_AI.tocDoDoc;
+            u.pitch = 1;
+            u.volume = 1;
 
-                if (!/[\.\?\!]$/.test(currentPart)) {
-                    currentPart += ".";
+            var delayTime = CAU_HINH_DOC_AI.sauCauHoi;
+            if (/^A,/i.test(currentPart)) delayTime = CAU_HINH_DOC_AI.sauA;
+            else if (/^B,/i.test(currentPart)) delayTime = CAU_HINH_DOC_AI.sauB;
+            else if (/^C,/i.test(currentPart)) delayTime = CAU_HINH_DOC_AI.sauC;
+
+            u.onend = function() {
+                idx++;
+                if (idx < parts.length) {
+                    speechTimeoutId = setTimeout(speakNext, delayTime);
                 }
+            };
+            window.speechSynthesis.speak(u);
+        }
 
-                var u = new SpeechSynthesisUtterance(currentPart);
-                u.lang = utterance.lang || "en-US";
-                u.rate = CAU_HINH_DOC_AI.tocDoDoc;
-                u.pitch = 1;
-                u.volume = 1;
+        speakNext();
+    }
 
-                var delayTime = CAU_HINH_DOC_AI.sauCauHoi;
-                if (/^A,/i.test(currentPart)) delayTime = CAU_HINH_DOC_AI.sauA;
-                else if (/^B,/i.test(currentPart)) delayTime = CAU_HINH_DOC_AI.sauB;
-                else if (/^C,/i.test(currentPart)) delayTime = CAU_HINH_DOC_AI.sauC;
+    function docAICauHoi(idx) {
+        var item = DANH_SACH_CAU_HOI[idx];
+        if (!item) return;
 
-                u.onend = function() {
-                    idx++;
-                    if (idx < parts.length) {
-                        speechTimeoutId = setTimeout(speakNext, delayTime);
-                    }
-                };
-                originalSpeak(u);
+        var rawQ = chuyenCuPhapMp3(item.q || "");
+        var plainQ = rawQ
+            .replace(/<[^>]*>/g, " ")
+            .replace(/&nbsp;?/gi, " ")
+            .replace(/^\d+[\.\:\)]\s*/, "")
+            .replace(/\s+/g, " ")
+            .trim();
+
+        var textToRead = plainQ;
+        if (item.type === "TN" && Array.isArray(item.opts) && item.opts.length > 0) {
+            var hasInlineOpts = /A\.\s*.+\s+B\.\s*.+\s+C\.\s*.+\s+D\./i.test(plainQ);
+            if (!hasInlineOpts) {
+                var cleanOpts = item.opts.map(function(opt) {
+                    return String(opt || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;?/gi, " ").replace(/\s+/g, " ").trim();
+                }).filter(Boolean);
+                if (cleanOpts.length > 0) {
+                    textToRead += " " + cleanOpts.join(" ");
+                }
             }
+        }
 
-            speakNext();
-        };
+        docAITheoCotAudio(textToRead);
+    }
+
+    function coChuAiTrongCotAudio(item) {
+        if (!item || item.audio === undefined || item.audio === null) return false;
+        return /\bai\b/i.test(String(item.audio).trim());
+    }
+
+    function renderNoiDungCauHoi(item, idx, choPhepLoaAI) {
+        var qContent = chuyenCuPhapMp3(item.q);
+        var plainQ = qContent.replace(/<[^>]*>/g, '').replace(/&nbsp;?/gi, ' ').trim();
+        var coAi = choPhepLoaAI && coChuAiTrongCotAudio(item);
+        var nutLoaHtml = coAi ? '<button type="button" class="btn-ai-speak" onclick="docAICauHoi(' + idx + ')">🔊 Nghe</button>' : '';
+
+        if (/^(?:\d+[\.\:\)]\s*)?A\.\s+.+\s+B\.\s+.+\s+C\.\s+.+\s+D\.\s+/i.test(plainQ)) {
+            qContent = qContent.replace(/&nbsp;?/gi, ' ').replace(
+                /^((?:\d+[\.\:\)]\s*)?)(A\.\s*.*?)\s+(B\.\s*.*?)\s+(C\.\s*.*?)\s+(D\.\s*.*)/i,
+                function(m, numPart, optA, optB, optC, optD) {
+                    var numHtml = numPart ? '<span class="inline-q-num">' + numPart.trim() + '</span>' : '';
+                    return '<div class="inline-q-row">' + numHtml + '<div class="grid-4-opts"><span>' + optA + '</span><span>' + optB + '</span><span>' + optC + '</span><span>' + optD + '</span></div>' + nutLoaHtml + '</div>';
+                }
+            );
+            return qContent;
+        }
+
+        return qContent + nutLoaHtml;
     }
 
     // =========================================================================
@@ -517,22 +610,7 @@
                         html += '<div class="sec-title">' + chuyenCuPhapMp3(item.part) + '</div>';
                     }
 
-                    var qContent = chuyenCuPhapMp3(item.q);
-                    var plainQ = qContent.replace(/<[^>]*>/g, '').replace(/&nbsp;?/gi, ' ').trim();
-
-                    if (/^(?:\d+[\.\:\)]\s*)?A\.\s+.+\s+B\.\s+.+\s+C\.\s+.+\s+D\.\s+/i.test(plainQ) && qContent.indexOf('<audio') === -1 && qContent.indexOf('<iframe') === -1) {
-                        var textToRead = plainQ.replace(/^\d+[\.\:\)]\s*/, '').replace(/"/g, '&quot;').replace(/'/g, "\'");
-                        var hasExistingSpeaker = (qContent.indexOf('onclick') !== -1);
-
-                        qContent = qContent.replace(/&nbsp;?/gi, ' ').replace(
-                            /^((?:\d+[\.\:\)]\s*)?)(A\.\s*.*?)\s+(B\.\s*.*?)\s+(C\.\s*.*?)\s+(D\.\s*.*)/i,
-                            function(m, numPart, optA, optB, optC, optD) {
-                                var numHtml = numPart ? '<span class="inline-q-num">' + numPart.trim() + '</span>' : '';
-                                var btnHtml = hasExistingSpeaker ? '' : '<button type="button" class="btn-ai-speak" onclick="docAI(\'' + textToRead + '\')">🔊 Nghe</button>';
-                                return '<div class="inline-q-row">' + numHtml + '<div class="grid-4-opts"><span>' + optA + '</span><span>' + optB + '</span><span>' + optC + '</span><span>' + optD + '</span></div>' + btnHtml + '</div>';
-                            }
-                        );
-                    }
+                    var qContent = renderNoiDungCauHoi(item, i, true);
 
                     html += '<div class="q-box"><div class="q-text">' + qContent + '</div>';
 
