@@ -241,14 +241,23 @@
     // =========================================================================
     var speechTimeoutId = null;
     var giongTiengAnhChuan = null;
-    var daKiemTraGiongAnh = false;
+
+    function capNhatHienThiNutLoaAI() {
+        var nutLoaList = document.querySelectorAll(".btn-ai-speak");
+        var coGiongAnh = Boolean(giongTiengAnhChuan);
+        for (var i = 0; i < nutLoaList.length; i++) {
+            nutLoaList[i].style.display = coGiongAnh ? "inline-flex" : "none";
+        }
+    }
 
     function timGiongTiengAnhChuan() {
-        if (!('speechSynthesis' in window)) return null;
+        if (!('speechSynthesis' in window)) {
+            giongTiengAnhChuan = null;
+            capNhatHienThiNutLoaAI();
+            return null;
+        }
         var voices = window.speechSynthesis.getVoices() || [];
         if (voices.length === 0) return null;
-
-        daKiemTraGiongAnh = true;
 
         var giongHopLe = voices.filter(function(v) {
             var lang = String(v.lang || "").toLowerCase();
@@ -261,6 +270,7 @@
 
         if (giongHopLe.length === 0) {
             giongTiengAnhChuan = null;
+            capNhatHienThiNutLoaAI();
             return null;
         }
 
@@ -271,11 +281,13 @@
             });
             if (timThay) {
                 giongTiengAnhChuan = timThay;
+                capNhatHienThiNutLoaAI();
                 return timThay;
             }
         }
 
         giongTiengAnhChuan = giongHopLe[0];
+        capNhatHienThiNutLoaAI();
         return giongTiengAnhChuan;
     }
 
@@ -340,10 +352,10 @@
 
     var CAU_HINH_DOC_AI = {
         tocDoDoc: 0.90,
-        sauCauHoi: 150,
-        sauA: 200,
-        sauB: 200,
-        sauC: 250
+        sauCauHoi: 450,
+        sauA: 400,
+        sauB: 400,
+        sauC: 450
     };
 
     function docAITheoCotAudio(text) {
@@ -351,8 +363,8 @@
         dungTatCaAudio();
 
         var voiceEn = timGiongTiengAnhChuan();
-        if (daKiemTraGiongAnh && !voiceEn) {
-            alert("Thiết bị của em chưa cài đặt giọng đọc tiếng Anh (chỉ có giọng Tiếng Việt) nên hệ thống không bật giọng đọc tự động để tránh đọc sai phát âm.");
+        if (!voiceEn) {
+            capNhatHienThiNutLoaAI();
             return;
         }
 
@@ -383,12 +395,8 @@
             }
 
             var u = new SpeechSynthesisUtterance(currentPart);
-            if (voiceEn) {
-                u.voice = voiceEn;
-                u.lang = voiceEn.lang || "en-US";
-            } else {
-                u.lang = "en-US";
-            }
+            u.voice = voiceEn;
+            u.lang = voiceEn.lang || "en-US";
             u.rate = CAU_HINH_DOC_AI.tocDoDoc;
             u.pitch = 1;
             u.volume = 1;
@@ -410,13 +418,23 @@
         speakNext();
     }
 
+    function xoaTheGachChan(htmlStr) {
+        var tempDiv = document.createElement("div");
+        tempDiv.innerHTML = String(htmlStr || "");
+        var uTags = tempDiv.querySelectorAll("u");
+        for (var i = 0; i < uTags.length; i++) {
+            var u = uTags[i];
+            u.replaceWith(document.createTextNode(u.textContent || ""));
+        }
+        return tempDiv.textContent || tempDiv.innerText || "";
+    }
+
     function docAICauHoi(idx) {
         var item = DANH_SACH_CAU_HOI[idx];
         if (!item) return;
 
         var rawQ = chuyenCuPhapMp3(item.q || "");
-        var plainQ = rawQ
-            .replace(/<[^>]*>/g, " ")
+        var plainQ = xoaTheGachChan(rawQ)
             .replace(/&nbsp;?/gi, " ")
             .replace(/^\d+[\.\:\)]\s*/, "")
             .replace(/\s+/g, " ")
@@ -427,7 +445,7 @@
             var hasInlineOpts = /A\.\s*.+\s+B\.\s*.+\s+C\.\s*.+\s+D\./i.test(plainQ);
             if (!hasInlineOpts) {
                 var cleanOpts = item.opts.map(function(opt) {
-                    return String(opt || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;?/gi, " ").replace(/\s+/g, " ").trim();
+                    return xoaTheGachChan(opt).replace(/&nbsp;?/gi, " ").replace(/\s+/g, " ").trim();
                 }).filter(Boolean);
                 if (cleanOpts.length > 0) {
                     textToRead += " " + cleanOpts.join(" ");
@@ -445,8 +463,9 @@
 
     function renderNoiDungCauHoi(item, idx, choPhepLoaAI) {
         var qContent = chuyenCuPhapMp3(item.q);
-        var plainQ = qContent.replace(/<[^>]*>/g, '').replace(/&nbsp;?/gi, ' ').trim();
-        var coAi = choPhepLoaAI && coChuAiTrongCotAudio(item);
+        var plainQ = xoaTheGachChan(qContent).replace(/&nbsp;?/gi, ' ').trim();
+        var voiceEn = timGiongTiengAnhChuan();
+        var coAi = choPhepLoaAI && coChuAiTrongCotAudio(item) && Boolean(voiceEn);
         var nutLoaHtml = coAi ? '<button type="button" class="btn-ai-speak" onclick="docAICauHoi(' + idx + ')">🔊 Nghe</button>' : '';
 
         if (/^(?:\d+[\.\:\)]\s*)?A\.\s+.+\s+B\.\s+.+\s+C\.\s+.+\s+D\.\s+/i.test(plainQ)) {
@@ -632,6 +651,7 @@
                 }
 
                 body.innerHTML = html;
+                capNhatHienThiNutLoaAI();
 
                 timerId = setInterval(function() {
                     timeLeft--;
